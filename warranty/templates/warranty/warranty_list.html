@@ -12,15 +12,51 @@
             <h1 class="text-2xl font-bold text-slate-800 dark:text-white">All Warranties</h1>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
                 {{ counts.all }} warranty{{ counts.all|pluralize }} total
+                {% if ready_for_delivery_count %}
+                · <span class="text-emerald-600 dark:text-emerald-400 font-medium">{{ ready_for_delivery_count }} ready for delivery</span>
+                {% endif %}
             </p>
         </div>
-        <a href="{% url 'warranty:warranty_add' %}"
-           class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            Add Warranty
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Export Dropdown -->
+            <div class="relative" id="export-dropdown-wrap">
+                <button type="button" id="export-btn"
+                    class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export
+                </button>
+                <div id="export-menu" class="hidden absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50">
+                    <a href="{% url 'warranty:warranty_export' %}?format=excel{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Excel (.xlsx)
+                    </a>
+                    <a href="{% url 'warranty:warranty_export' %}?format=csv{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        CSV (.csv)
+                    </a>
+                </div>
+            </div>
+
+            <a href="{% url 'warranty:warranty_add' %}"
+               class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Warranty
+            </a>
+        </div>
     </div>
 
     <!-- Search + Filter -->
@@ -42,16 +78,14 @@
                 <option value="">All Status</option>
                 <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
                 <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
-                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
-                <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expired</option>
                 <option value="claimed" {% if status_filter == 'claimed' %}selected{% endif %}>Claimed</option>
             </select>
 
             <select name="sort"
                 class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
                        dark:bg-slate-800 dark:border-slate-700 dark:text-white">
-                <option value="-created_at" {% if sort == '-created_at' or not sort %}selected{% endif %}>Newest First</option>
-                <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Oldest First</option>
+                <option value="newest" {% if sort == 'newest' or not sort %}selected{% endif %}>Newest First</option>
+                <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest First</option>
                 <option value="expiry_soon" {% if sort == 'expiry_soon' %}selected{% endif %}>Expiry (Soonest)</option>
                 <option value="expiry_late" {% if sort == 'expiry_late' %}selected{% endif %}>Expiry (Latest)</option>
                 <option value="product_az" {% if sort == 'product_az' %}selected{% endif %}>Product A-Z</option>
@@ -95,19 +129,9 @@
                   {% if status_filter == 'approved' %}bg-indigo-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
             Approved <span class="ml-1 text-xs opacity-75">({{ counts.approved }})</span>
         </a>
-        <a href="?status=active{% if query %}&q={{ query }}{% endif %}&sort={{ sort }}"
-           class="px-3 py-1.5 rounded-lg font-medium transition
-                  {% if status_filter == 'active' %}bg-emerald-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
-            Active <span class="ml-1 text-xs opacity-75">({{ counts.active }})</span>
-        </a>
-        <a href="?status=expired{% if query %}&q={{ query }}{% endif %}&sort={{ sort }}"
-           class="px-3 py-1.5 rounded-lg font-medium transition
-                  {% if status_filter == 'expired' %}bg-rose-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
-            Expired <span class="ml-1 text-xs opacity-75">({{ counts.expired }})</span>
-        </a>
         <a href="?status=claimed{% if query %}&q={{ query }}{% endif %}&sort={{ sort }}"
            class="px-3 py-1.5 rounded-lg font-medium transition
-                  {% if status_filter == 'claimed' %}bg-slate-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                  {% if status_filter == 'claimed' %}bg-emerald-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
             Claimed <span class="ml-1 text-xs opacity-75">({{ counts.claimed }})</span>
         </a>
     </div>
@@ -116,7 +140,7 @@
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
         {% if page_obj.object_list %}
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full text-sm min-w-[1000px]">
                 <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                     <tr>
                         <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Invoice</th>
@@ -125,6 +149,8 @@
                         <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Supplier</th>
                         <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Expiry</th>
                         <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Status</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Track</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Charge</th>
                         <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Actions</th>
                     </tr>
                 </thead>
@@ -138,12 +164,18 @@
                             </a>
                         </td>
                         <td class="px-4 py-3">
-                            <p class="font-medium text-slate-800 dark:text-white">{{ w.product_name }}</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ w.serial_number }}</p>
-                            {% if w.model_number %}
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Model: {{ w.model_number }}</p>
-                            {% endif %}
-                        </td>
+    <p class="font-medium text-slate-800 dark:text-white">{{ w.product_name }}</p>
+    {% if w.track.is_replaced %}
+    <p class="text-xs mt-0.5 flex items-center gap-1 flex-wrap font-mono">
+        <span class="text-slate-400 line-through">{{ w.track.old_serial }}</span>
+        <span class="text-slate-400">→</span>
+        <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ w.track.new_serial }}</span>
+        <span class="px-1.5 py-0.5 text-[9px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">REPLACED</span>
+    </p>
+    {% else %}
+    <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ w.serial_number }}</p>
+    {% endif %}
+</td>
                         <td class="px-4 py-3">
                             <p class="text-slate-700 dark:text-slate-300">{{ w.customer_name }}</p>
                             <p class="text-xs text-slate-500 dark:text-slate-400">{{ w.customer_phone }}</p>
@@ -162,14 +194,51 @@
                         <td class="px-4 py-3">
                             {% if w.status == 'pending' %}
                             <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded">Pending</span>
-                            {% elif w.status == 'approved' %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300 rounded">Approved</span>
-                            {% elif w.status == 'active' %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Active</span>
+                            {% elif w.status == 'claimed' %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Claimed</span>
                             {% elif w.status == 'expired' %}
                             <span class="px-2 py-0.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 rounded">Expired</span>
+                            {% elif w.status == 'active' %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Active</span>
                             {% else %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300 rounded">Claimed</span>
+                            <span class="px-2 py-0.5 text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300 rounded">Approved</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if w.track.stage_label %}
+                                {% if w.track.color == 'emerald' %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded whitespace-nowrap">
+                                    <svg class="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    {{ w.track.stage_label }}
+                                </span>
+                                {% elif w.track.color == 'teal' %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 rounded whitespace-nowrap">
+                                    {{ w.track.stage_label }}
+                                </span>
+                                {% elif w.track.color == 'amber' %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded whitespace-nowrap">
+                                    {{ w.track.stage_label }}
+                                </span>
+                                {% elif w.track.color == 'blue' %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded whitespace-nowrap">
+                                    {{ w.track.stage_label }}
+                                </span>
+                                {% else %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300 rounded whitespace-nowrap">
+                                    {{ w.track.stage_label }}
+                                </span>
+                                {% endif %}
+                            {% else %}
+                            <span class="text-xs text-slate-400">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            {% if w.delivery_charge %}
+                            <span class="text-sm font-semibold text-slate-800 dark:text-white">৳{{ w.delivery_charge|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-xs text-slate-400">—</span>
                             {% endif %}
                         </td>
                         <td class="px-4 py-3 text-right">
@@ -183,6 +252,23 @@
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </button>
+                                {% endif %}
+
+                                {# DELIVER — শুধু ready হলে (supplier_to_shop বা customer_delivered) #}
+                                {% if w.is_ready_for_delivery %}
+                                <button type="button"
+                                        data-deliver-open="{{ w.pk }}"
+                                        data-deliver-invoice="{{ w.invoice_number }}"
+                                        data-deliver-product="{{ w.product_name }}"
+                                        data-deliver-customer="{{ w.customer_name }}"
+                                        title="Deliver to Customer"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition
+                                               dark:bg-emerald-900/30 dark:text-emerald-300 dark:hover:bg-emerald-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M5 13l4 4L19 7" />
                                     </svg>
                                 </button>
                                 {% endif %}
@@ -218,7 +304,7 @@
         </div>
 
         {% if page_obj.has_other_pages %}
-        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="text-sm text-slate-500 dark:text-slate-400">
                 Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
             </p>
@@ -236,7 +322,7 @@
         {% endif %}
 
         {% else %}
-        <div class="text-center py-16">
+        <div class="text-center py-16 px-4">
             <svg class="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -288,7 +374,6 @@
                     Select Supplier <span class="text-rose-500">*</span>
                 </label>
 
-                <!-- Hidden real <select> -->
                 <select name="supplier" class="approve-supplier-select" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none;" tabindex="-1" aria-hidden="true">
                     <option value="">— Select Supplier —</option>
                     {% for s in all_suppliers %}
@@ -296,7 +381,6 @@
                     {% endfor %}
                 </select>
 
-                <!-- Visible searchable input -->
                 <div class="relative supplier-dropdown-wrapper">
                     <input type="text" autocomplete="off"
                         placeholder="Search supplier..."
@@ -333,40 +417,65 @@
         </form>
     </div>
 </div>
-
-<!-- Confirm modal -->
-<div id="confirm-modal-{{ w.pk }}"
-     class="confirm-modal hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4">
-    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
-        <div class="w-14 h-14 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg class="w-7 h-7 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-        </div>
-        <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Confirm Approval</h3>
-        <p class="text-sm text-slate-600 dark:text-slate-400 mb-1">
-            <strong>{{ w.invoice_number }}</strong>
-        </p>
-        <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
-            Approve with supplier <strong class="confirm-supplier-name">—</strong>?
-            <br><span class="text-xs">This will make it ready for dispatch.</span>
-        </p>
-        <div class="flex items-center justify-center gap-3">
-            <button type="button" data-confirm-cancel="{{ w.pk }}"
-                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
-                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
-                Cancel
-            </button>
-            <button type="button" data-confirm-yes="{{ w.pk }}"
-                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
-                Yes, Approve
-            </button>
-        </div>
-    </div>
-</div>
 {% endif %}
 {% endfor %}
+
+<!-- ============================================================ -->
+<!-- DELIVER MODAL (charge apply) -->
+<!-- ============================================================ -->
+<div id="deliver-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6">
+
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Deliver to Customer</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    <span id="deliver-invoice">—</span> — <span id="deliver-product">—</span>
+                </p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    Customer: <span id="deliver-customer">—</span>
+                </p>
+            </div>
+            <button type="button" data-deliver-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="deliver-form" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Delivery Charge (৳) <span class="text-rose-500">*</span>
+                </label>
+                <input type="number" name="delivery_charge" id="delivery_charge"
+                    min="0" step="0.01" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="e.g., 150">
+                <p id="deliver-error" class="text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" data-deliver-close
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit"
+                    class="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition">
+                    Confirm Delivery
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 
 <!-- ============================================================ -->
 <!-- DELETE MODALS -->
@@ -404,12 +513,51 @@
     </div>
 </div>
 {% endfor %}
+
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 (function () {
-    // ============ APPROVE MODAL OPEN ============
+    'use strict';
+
+    // ============ TOAST ============
+    function showToast(message, type) {
+        type = type || 'success';
+        const colors = {
+            success: 'bg-emerald-600 text-white',
+            error: 'bg-rose-600 text-white',
+            info: 'bg-indigo-600 text-white',
+        };
+        const t = document.createElement('div');
+        t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
+        t.textContent = message;
+        document.getElementById('toast-container').appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100%)'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    function getCsrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    // ============ EXPORT DROPDOWN ============
+    const exportBtn = document.getElementById('export-btn');
+    const exportMenu = document.getElementById('export-menu');
+    const exportWrap = document.getElementById('export-dropdown-wrap');
+
+    if (exportBtn && exportMenu) {
+        exportBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            exportMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', function (e) {
+            if (!exportWrap.contains(e.target)) exportMenu.classList.add('hidden');
+        });
+    }
+
+    // ============ APPROVE MODAL ============
     document.querySelectorAll('[data-approve-open]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const pk = btn.getAttribute('data-approve-open');
@@ -417,8 +565,6 @@
             if (modal) modal.classList.remove('hidden');
         });
     });
-
-    // ============ APPROVE MODAL CLOSE ============
     document.querySelectorAll('[data-approve-close]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const pk = btn.getAttribute('data-approve-close');
@@ -435,7 +581,6 @@
         const optionsUl = modal.querySelector('.supplier-options');
         const emptyMsg = modal.querySelector('.supplier-empty');
         const selectedText = modal.querySelector('.supplier-selected-text');
-        const approveForm = modal.querySelector('.approve-form');
 
         if (!hiddenSelect || !searchInput || !optionsUl) return;
 
@@ -483,43 +628,93 @@
                 dropdownMenu.classList.add('hidden');
             }
         });
-
-        // Submit → show confirm modal
-        approveForm.addEventListener('submit', function (e) {
-            e.preventDefault();
-            if (!hiddenSelect.value) {
-                alert('Please select a supplier first.');
-                return;
-            }
-            const pk = modal.id.replace('approve-modal-', '');
-            const confirmModal = document.getElementById('confirm-modal-' + pk);
-            if (confirmModal) {
-                confirmModal.querySelector('.confirm-supplier-name').textContent = searchInput.value;
-                confirmModal.classList.remove('hidden');
-            }
-        });
     });
 
-    // ============ CONFIRM APPROVE ============
-    document.querySelectorAll('[data-confirm-cancel]').forEach(function (btn) {
+    // ============ DELIVER MODAL (charge apply) ============
+    const deliverModal = document.getElementById('deliver-modal');
+    const deliverForm = document.getElementById('deliver-form');
+    const deliverError = document.getElementById('deliver-error');
+    let deliverPk = null;
+
+    document.querySelectorAll('[data-deliver-open]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            const pk = btn.getAttribute('data-confirm-cancel');
-            const modal = document.getElementById('confirm-modal-' + pk);
-            if (modal) modal.classList.add('hidden');
+            deliverPk = btn.getAttribute('data-deliver-open');
+            document.getElementById('deliver-invoice').textContent = btn.getAttribute('data-deliver-invoice') || '—';
+            document.getElementById('deliver-product').textContent = btn.getAttribute('data-deliver-product') || '—';
+            document.getElementById('deliver-customer').textContent = btn.getAttribute('data-deliver-customer') || '—';
+            document.getElementById('delivery_charge').value = '';
+            deliverError.classList.add('hidden');
+            deliverModal.classList.remove('hidden');
+            setTimeout(function () { document.getElementById('delivery_charge').focus(); }, 100);
         });
     });
 
-    document.querySelectorAll('[data-confirm-yes]').forEach(function (btn) {
+    document.querySelectorAll('[data-deliver-close]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            const pk = btn.getAttribute('data-confirm-yes');
-            const approveModal = document.getElementById('approve-modal-' + pk);
-            const approveForm = approveModal.querySelector('.approve-form');
-            // Remove novalidate bypass + real submit
-            approveForm.submit();
+            deliverModal.classList.add('hidden');
+            deliverPk = null;
         });
     });
 
-    // ============ DELETE MODAL OPEN ============
+    deliverModal.addEventListener('click', function (e) {
+        if (e.target === deliverModal) {
+            deliverModal.classList.add('hidden');
+            deliverPk = null;
+        }
+    });
+
+    deliverForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!deliverPk) return;
+        deliverError.classList.add('hidden');
+
+        const chargeVal = document.getElementById('delivery_charge').value.trim();
+
+        // Charge is MANDATORY
+        if (chargeVal === '') {
+            deliverError.textContent = 'Delivery charge is required.';
+            deliverError.classList.remove('hidden');
+            document.getElementById('delivery_charge').focus();
+            return;
+        }
+
+        if (isNaN(chargeVal) || parseFloat(chargeVal) < 0) {
+            deliverError.textContent = 'Enter a valid amount (0 or more).';
+            deliverError.classList.remove('hidden');
+            document.getElementById('delivery_charge').focus();
+            return;
+        }
+
+        try {
+            const formData = new FormData();
+            formData.append('delivery_charge', chargeVal);
+
+            const res = await fetch('/warranty/' + deliverPk + '/deliver/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: formData,
+            });
+            const data = await res.json();
+            if (data.success) {
+                deliverModal.classList.add('hidden');
+                showToast(data.message, 'success');
+                setTimeout(function () { window.location.reload(); }, 700);
+            } else {
+                deliverError.textContent = data.error || 'Failed to deliver.';
+                deliverError.classList.remove('hidden');
+                showToast(data.error || 'Failed.', 'error');
+            }
+        } catch (err) {
+            deliverError.textContent = 'Something went wrong.';
+            deliverError.classList.remove('hidden');
+            showToast('Something went wrong.', 'error');
+        }
+    });
+
+    // ============ DELETE MODAL ============
     document.querySelectorAll('[data-delete-open]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const pk = btn.getAttribute('data-delete-open');
@@ -527,8 +722,6 @@
             if (modal) modal.classList.remove('hidden');
         });
     });
-
-    // ============ DELETE MODAL CLOSE ============
     document.querySelectorAll('[data-delete-close]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const pk = btn.getAttribute('data-delete-close');

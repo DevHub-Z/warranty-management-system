@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Deliver to Customer{% endblock %}
+{% block page_title %}Deliver to Customer{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-2xl mx-auto">
+
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Deliver to Customer</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            <strong>{{ warranty.invoice_number }}</strong> — {{ warranty.product_name }}
+        </p>
+    </div>
+
+    <!-- Customer info -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-5 mb-5">
+        <h2 class="text-sm font-semibold text-slate-800 dark:text-white mb-3">Customer Info</h2>
+        <dl class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+            <div>
+                <dt class="text-slate-500 dark:text-slate-400">Customer</dt>
+                <dd class="text-slate-800 dark:text-white font-medium">{{ warranty.customer_name }}</dd>
+            </div>
+            <div>
+                <dt class="text-slate-500 dark:text-slate-400">Phone</dt>
+                <dd class="text-slate-800 dark:text-white">{{ warranty.customer_phone }}</dd>
+            </div>
+            <div>
+                <dt class="text-slate-500 dark:text-slate-400">Serial</dt>
+                <dd class="font-mono text-xs text-slate-800 dark:text-white">{{ warranty.serial_number }}</dd>
+            </div>
+        </dl>
+    </div>
+
+    <!-- Form -->
+    <form method="post" class="space-y-5" id="delivery-form">
+        {% csrf_token %}
+
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Delivery Date <span class="text-rose-500">*</span>
+                </label>
+                <input type="date" name="delivery_date" required
+                    value="{{ today|date:'Y-m-d' }}"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Note
+                </label>
+                <textarea name="delivery_note" rows="3"
+                    class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="e.g., Handed over to customer, product working fine."></textarea>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3">
+            <a href="{% url 'warranty:warranty_list' %}"
+               class="px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                      dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                Cancel
+            </a>
+            <button type="submit"
+                class="px-5 py-2.5 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition shadow-sm">
+                Confirm Delivery
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

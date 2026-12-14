@@ -1,0 +1,231 @@
+[
+{
+  "model": "warranty.supplier",
+  "pk": 1,
+  "fields": {
+    "name": "Popular Computer",
+    "contact_person": "Rahim",
+    "phone": "01700252525",
+    "email": "popularcomp@gmail.com",
+    "address": "New Elephant Road, Dhaka",
+    "is_active": true,
+    "created_at": "2026-12-13T14:09:24.831Z",
+    "updated_at": "2026-12-13T14:09:24.831Z"
+  }
+},
+{
+  "model": "warranty.supplier",
+  "pk": 2,
+  "fields": {
+    "name": "Taj Computer",
+    "contact_person": "Kraim",
+    "phone": "01736225100",
+    "email": "",
+    "address": "New Elephant Road, Dhaka",
+    "is_active": true,
+    "created_at": "2026-12-13T17:03:54.637Z",
+    "updated_at": "2026-12-13T17:03:54.637Z"
+  }
+},
+{
+  "model": "warranty.dispatchitem",
+  "pk": 1,
+  "fields": {
+    "dispatch": 1,
+    "warranty": 2,
+    "old_serial_number": "SSD21545412DFF",
+    "note": "",
+    "created_at": "2026-12-13T16:02:57.804Z"
+  }
+},
+{
+  "model": "warranty.dispatchitem",
+  "pk": 2,
+  "fields": {
+    "dispatch": 2,
+    "warranty": 4,
+    "old_serial_number": "2220000012500",
+    "note": "",
+    "created_at": "2026-12-13T17:05:56.140Z"
+  }
+},
+{
+  "model": "warranty.dispatchitem",
+  "pk": 3,
+  "fields": {
+    "dispatch": 2,
+    "warranty": 3,
+    "old_serial_number": "SD2154251000021",
+    "note": "",
+    "created_at": "2026-12-13T17:05:56.156Z"
+  }
+},
+{
+  "model": "warranty.shopsettings",
+  "pk": 1,
+  "fields": {
+    "name": "EC Sales & Service",
+    "address": "Teri Bazar Netrakona Sadar, Netrakona",
+    "phone": "01730174200",
+    "email": "eliascomputer@gmail.com",
+    "logo": "shop/Colorful_Bengali_House_Rental_Poster.png",
+    "footer_note": "This is a computer-generated invoice. No signature required.",
+    "updated_at": "2026-12-13T13:42:13.525Z"
+  }
+},
+{
+  "model": "warranty.courier",
+  "pk": 1,
+  "fields": {
+    "name": "Sundarban Currier",
+    "phone": "01725515245",
+    "email": "sundarbancurieer@gmail.com",
+    "address": "Malni Boro Pukur Par",
+    "tracking_url": "",
+    "is_active": true,
+    "created_at": "2026-12-13T14:50:30.292Z",
+    "updated_at": "2026-12-13T16:37:28.687Z"
+  }
+},
+{
+  "model": "auth.user",
+  "fields": {
+    "password": "pbkdf2_sha256$1500000$08W3Sfvs14TMxkJwwX0FC4$wzsxKRh9pAdIZGUU0nZbhVJgnY0FLYROht9gD/XmHBI=",
+    "last_login": "2026-12-14T05:27:14.324Z",
+    "is_superuser": true,
+    "username": "admin",
+    "first_name": "",
+    "last_name": "",
+    "email": "",
+    "is_staff": true,
+    "is_active": true,
+    "date_joined": "2026-12-13T13:35:49.251Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "warranty.dispatch",
+  "pk": 1,
+  "fields": {
+    "supplier": 1,
+    "courier_name": "Sundarban Currier",
+    "tracking_number": "",
+    "dispatch_date": "2026-12-13",
+    "status": "pending",
+    "notes": "",
+    "created_by": [
+      "admin"
+    ],
+    "created_at": "2026-12-13T16:02:57.777Z",
+    "updated_at": "2026-12-13T16:02:57.777Z"
+  }
+},
+{
+  "model": "warranty.dispatch",
+  "pk": 2,
+  "fields": {
+    "supplier": null,
+    "courier_name": "Sundarban Currier",
+    "tracking_number": "10025",
+    "dispatch_date": "2026-12-13",
+    "status": "pending",
+    "notes": "",
+    "created_by": [
+      "admin"
+    ],
+    "created_at": "2026-12-13T17:05:56.086Z",
+    "updated_at": "2026-12-13T17:05:56.086Z"
+  }
+},
+{
+  "model": "warranty.warranty",
+  "pk": 2,
+  "fields": {
+    "product_name": "Tplink router C54",
+    "brand": "",
+    "model_number": "C54",
+    "serial_number": "SSD21545412DFF",
+    "problem_description": "no power",
+    "quantity": 1,
+    "supplier": 1,
+    "approved_at": "2026-12-13T14:21:52.559Z",
+    "approved_by": [
+      "admin"
+    ],
+    "customer_name": "Karim",
+    "customer_phone": "01754722152",
+    "customer_address": "",
+    "purchase_date": "2026-02-10",
+    "duration_value": 330,
+    "duration_unit": "days",
+    "expiry_date": "2027-01-06",
+    "status": "approved",
+    "invoice_number": "WRT-000001",
+    "note": "",
+    "invoice_file": "",
+    "created_at": "2026-12-13T13:52:23.224Z",
+    "updated_at": "2026-12-13T14:21:52.560Z"
+  }
+},
+{
+  "model": "warranty.warranty",
+  "pk": 3,
+  "fields": {
+    "product_name": "Tenda F6 router",
+    "brand": "",
+    "model_number": "f6",
+    "serial_number": "SD2154251000021",
+    "problem_description": "no power",
+    "quantity": 1,
+    "supplier": 2,
+    "approved_at": "2026-12-13T17:05:29.300Z",
+    "approved_by": [
+      "admin"
+    ],
+    "customer_name": "rahim",
+    "customer_phone": "01754722622",
+    "customer_address": "",
+    "purchase_date": "2026-12-10",
+    "duration_value": 660,
+    "duration_unit": "days",
+    "expiry_date": "2028-09-30",
+    "status": "approved",
+    "invoice_number": "WRT-000002",
+    "note": "",
+    "invoice_file": "",
+    "created_at": "2026-12-13T17:02:35.454Z",
+    "updated_at": "2026-12-13T17:05:29.300Z"
+  }
+},
+{
+  "model": "warranty.warranty",
+  "pk": 4,
+  "fields": {
+    "product_name": "Tenda F3 router",
+    "brand": "",
+    "model_number": "f3",
+    "serial_number": "2220000012500",
+    "problem_description": "burn",
+    "quantity": 1,
+    "supplier": 1,
+    "approved_at": "2026-12-13T17:05:24.756Z",
+    "approved_by": [
+      "admin"
+    ],
+    "customer_name": "karim",
+    "customer_phone": "01722101010",
+    "customer_address": "",
+    "purchase_date": "2026-01-13",
+    "duration_value": 660,
+    "duration_unit": "days",
+    "expiry_date": "2027-11-04",
+    "status": "approved",
+    "invoice_number": "WRT-000003",
+    "note": "",
+    "invoice_file": "",
+    "created_at": "2026-12-13T17:03:15.895Z",
+    "updated_at": "2026-12-13T17:05:24.757Z"
+  }
+}
+]

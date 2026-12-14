@@ -2,7 +2,7 @@
 Django settings for config project.
 Django 6.1.3
 """
-
+import dj_database_url
 from pathlib import Path
 from decouple import config, Csv
 
@@ -92,9 +92,16 @@ DATABASES = {
         'PASSWORD': config('DB_PASSWORD'),
         'HOST': config('DB_HOST', default='127.0.0.1'),
         'PORT': config('DB_PORT', default='5432'),
+        'OPTIONS': {
+            'sslmode': config('DB_SSLMODE', default='prefer'),
+        },
     },
 
-    
+    'neon': dj_database_url.parse(
+        config('NEON_DATABASE_URL'),
+        conn_max_age=600,
+        ssl_require=True,
+    ),
 }
 
 # ============================================================

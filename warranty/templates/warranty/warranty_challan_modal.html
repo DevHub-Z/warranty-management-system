@@ -6,14 +6,9 @@
 
         <!-- LEFT: Shop -->
         <div class="flex items-start gap-3 max-w-[40%]">
-            {% if shop.logo %}
-                <img src="{{ shop.logo.url }}" alt="logo"
-                     class="h-14 w-14 rounded-full object-cover border border-slate-200 flex-shrink-0">
-            {% else %}
-                <div class="h-14 w-14 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xl font-bold flex-shrink-0">
-                    {{ shop.name|slice:":1"|upper }}
-                </div>
-            {% endif %}
+            <div class="h-14 w-14 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xl font-bold flex-shrink-0">
+                {{ shop.name|slice:":1"|upper }}
+            </div>
             <div>
                 <h2 class="text-lg font-bold text-slate-900">{{ shop.name }}</h2>
                 {% if shop.address %}<p class="text-xs text-slate-600 whitespace-pre-line">{{ shop.address }}</p>{% endif %}

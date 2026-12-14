@@ -247,10 +247,16 @@ class DispatchForm(forms.ModelForm):
 from .models import ShopSettings
 
 
+# ============================================================
+# Shop Settings Form
+# ============================================================
+from .models import ShopSettings
+
+
 class ShopSettingsForm(forms.ModelForm):
     class Meta:
         model = ShopSettings
-        fields = ['name', 'address', 'phone', 'email', 'logo', 'footer_note']
+        fields = ['name', 'address', 'phone', 'email', 'footer_note']
         widgets = {
             'name': forms.TextInput(attrs={
                 'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
@@ -269,10 +275,6 @@ class ShopSettingsForm(forms.ModelForm):
                 'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
                 'placeholder': 'shop@example.com',
             }),
-            'logo': forms.FileInput(attrs={
-                'class': 'w-full text-sm text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-slate-800 dark:file:text-slate-200',
-                'accept': 'image/*',
-            }),
             'footer_note': forms.TextInput(attrs={
                 'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
                 'placeholder': 'Footer note for invoices',
@@ -282,7 +284,6 @@ class ShopSettingsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['name'].required = True
-
 # ============================================================
 # Courier Form
 # ============================================================

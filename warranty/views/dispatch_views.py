@@ -6,9 +6,12 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.urls import reverse
+from collections import OrderedDict
 
-from warranty.models import Warranty, Dispatch, DispatchItem, Supplier, Courier
-from warranty.forms import CourierForm, DispatchForm
+from warranty.models import (
+    Warranty, Dispatch, DispatchItem, Supplier, Courier, ShopSettings,
+)
+from warranty.forms import DispatchForm
 
 
 # ============================================================
@@ -68,7 +71,7 @@ def approved_warranty_list(request):
 
 
 # ============================================================
-# DISPATCH LIST — created dispatches
+# DISPATCH LIST
 # ============================================================
 @login_required
 def dispatch_list(request):
@@ -87,8 +90,10 @@ def dispatch_list(request):
             Q(items__warranty__customer_name__icontains=query)
         ).distinct()
 
-    if status_filter in ('pending', 'in_courier', 'delivered'):
-        dispatches = dispatches.filter(status=status_filter)
+    # Item-level track filter
+    valid_item_status = ('pending', 'courier', 'supplier_received', 'supplier_to_shop', 'customer_delivered')
+    if status_filter in valid_item_status:
+        dispatches = dispatches.filter(items__status=status_filter).distinct()
 
     dispatches = dispatches.order_by('-created_at')
 
@@ -97,9 +102,11 @@ def dispatch_list(request):
 
     counts = {
         'all': Dispatch.objects.count(),
-        'pending': Dispatch.objects.filter(status='pending').count(),
-        'in_courier': Dispatch.objects.filter(status='in_courier').count(),
-        'delivered': Dispatch.objects.filter(status='delivered').count(),
+        'pending': Dispatch.objects.filter(items__status='pending').distinct().count(),
+        'courier': Dispatch.objects.filter(items__status='courier').distinct().count(),
+        'supplier_received': Dispatch.objects.filter(items__status='supplier_received').distinct().count(),
+        'supplier_to_shop': Dispatch.objects.filter(items__status='supplier_to_shop').distinct().count(),
+        'customer_delivered': Dispatch.objects.filter(items__status='customer_delivered').distinct().count(),
     }
 
     context = {
@@ -116,9 +123,6 @@ def dispatch_list(request):
 # ============================================================
 @login_required
 def dispatch_detail(request, pk):
-    from collections import OrderedDict
-    from warranty.models import ShopSettings
-
     dispatch = get_object_or_404(Dispatch, pk=pk)
 
     items = (
@@ -127,7 +131,6 @@ def dispatch_detail(request, pk):
         .order_by('warranty__supplier__name', 'warranty__invoice_number')
     )
 
-    # Supplier-wise grouping
     groups = OrderedDict()
     for item in items:
         supplier = item.warranty.supplier
@@ -152,26 +155,256 @@ def dispatch_detail(request, pk):
     }
     return render(request, 'warranty/dispatch_detail.html', context)
 
+
 # ============================================================
-# DISPATCH ADVANCE STATUS
+# DISPATCH TRACK — Supplier-wise (JSON)
+# ============================================================
+@login_required
+def dispatch_track(request, pk):
+    """Track modal — supplier-wise items. Flow ends at supplier_to_shop."""
+    dispatch = get_object_or_404(Dispatch, pk=pk)
+
+    # Track flow: pending → courier → supplier_received → supplier_to_shop (STOP)
+    TRACK_FLOW = ['pending', 'courier', 'supplier_received', 'supplier_to_shop']
+    STEP_MAP = {
+        'pending': 1,
+        'courier': 2,
+        'supplier_received': 3,
+        'supplier_to_shop': 4,
+        'customer_delivered': 4,  # already delivered via warranty list
+    }
+
+    groups = OrderedDict()
+    for item in dispatch.items.select_related('warranty', 'warranty__supplier'):
+        sup = item.warranty.supplier
+        key = sup.pk if sup else 0
+        if key not in groups:
+            groups[key] = {
+                'supplier_id': sup.pk if sup else 0,
+                'supplier_name': sup.name if sup else 'Unknown',
+                'supplier_phone': sup.phone if sup else '',
+                'items': [],
+                'total_qty': 0,
+                'status': None,
+                'status_display': None,
+                'status_step': 0,
+                'can_advance': False,
+                'next_status': None,
+                'next_status_display': None,
+                'needs_replace_form': False,
+            }
+        groups[key]['items'].append({
+            'id': item.pk,
+            'invoice': item.warranty.invoice_number,
+            'product': item.warranty.product_name,
+            'serial': item.old_serial_number,
+            'new_serial': item.new_serial_number,
+            'is_replaced': item.is_replaced,
+            'qty': item.warranty.quantity,
+            'status': item.status,
+            'status_display': item.get_status_display(),
+            'status_step': STEP_MAP.get(item.status, 0),
+        })
+        groups[key]['total_qty'] += item.warranty.quantity
+
+    # Compute group-level status
+    for g in groups.values():
+        item_statuses = [it['status'] for it in g['items']]
+        if len(set(item_statuses)) == 1:
+            st = item_statuses[0]
+            g['status'] = st
+            g['status_display'] = dict(DispatchItem.STATUS_CHOICES).get(st, st)
+            g['status_step'] = STEP_MAP.get(st, 0)
+
+            # Only allow advance up to supplier_to_shop
+            if st in TRACK_FLOW:
+                idx = TRACK_FLOW.index(st)
+                if idx < len(TRACK_FLOW) - 1:
+                    g['can_advance'] = True
+                    g['next_status'] = TRACK_FLOW[idx + 1]
+                    g['next_status_display'] = dict(DispatchItem.STATUS_CHOICES).get(g['next_status'])
+
+            g['needs_replace_form'] = (st == 'supplier_received')
+        else:
+            g['status'] = 'mixed'
+            g['status_display'] = 'Mixed'
+            g['status_step'] = 0
+            g['can_advance'] = False  # mixed — no advance
+
+    return JsonResponse({
+        'success': True,
+        'dispatch': {
+            'id': dispatch.pk,
+            'number': dispatch.dispatch_number,
+            'courier': dispatch.courier_name or '',
+            'tracking': dispatch.tracking_number or '',
+            'status': dispatch.status,
+            'status_display': dispatch.get_status_display(),
+            'date': dispatch.dispatch_date.strftime('%d %b %Y') if dispatch.dispatch_date else '—',
+            'total_products': dispatch.total_products,
+            'total_qty': dispatch.total_qty,
+            'supplier_count': len(groups),
+        },
+        'groups': list(groups.values()),
+    })
+
+
+# ============================================================
+# SUPPLIER ADVANCE — Advance all items of a supplier (max: supplier_to_shop)
+# ============================================================
+@login_required
+def supplier_advance(request, pk, supplier_pk):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Invalid method.'}, status=405)
+
+    dispatch = get_object_or_404(Dispatch, pk=pk)
+    items = dispatch.items.filter(warranty__supplier_id=supplier_pk)
+
+    if not items.exists():
+        return JsonResponse({'success': False, 'error': 'No items for this supplier.'}, status=400)
+
+    # Track flow stops at 'supplier_to_shop'
+    TRACK_FLOW = ['pending', 'courier', 'supplier_received', 'supplier_to_shop']
+
+    first_item = items.first()
+
+    if first_item.status == 'customer_delivered':
+        return JsonResponse({
+            'success': False,
+            'error': 'Already delivered to customer.'
+        }, status=400)
+
+    if first_item.status == 'supplier_to_shop':
+        return JsonResponse({
+            'success': False,
+            'error': 'Already at "Supplier to Shop". Deliver to customer from Warranty List.'
+        }, status=400)
+
+    if first_item.status not in TRACK_FLOW:
+        return JsonResponse({'success': False, 'error': 'Invalid status.'}, status=400)
+
+    new_serial = request.POST.get('new_serial', '').strip()
+    is_replaced = request.POST.get('is_replaced') in ('on', 'true', 'True', '1')
+
+    idx = TRACK_FLOW.index(first_item.status)
+    if idx >= len(TRACK_FLOW) - 1:
+        return JsonResponse({
+            'success': False,
+            'error': 'Cannot advance. Deliver from Warranty List.'
+        }, status=400)
+
+    next_status = TRACK_FLOW[idx + 1]
+
+    if first_item.status == 'supplier_received' and next_status == 'supplier_to_shop':
+        if is_replaced and not new_serial:
+            return JsonResponse({'success': False, 'error': 'New serial required for replacement.'}, status=400)
+
+    updated = 0
+    for item in items:
+        if item.status not in TRACK_FLOW:
+            continue
+        item_idx = TRACK_FLOW.index(item.status)
+        if item_idx >= len(TRACK_FLOW) - 1:
+            continue
+
+        item_next = TRACK_FLOW[item_idx + 1]
+        item.status = item_next
+        item.status_updated_at = timezone.now()
+
+        if item_next == 'supplier_to_shop' and is_replaced and new_serial:
+            item.new_serial_number = new_serial
+            item.is_replaced = True
+            try:
+                w = item.warranty
+                w.serial_number = new_serial
+                w.save()
+            except Exception:
+                pass
+
+        item.save(update_fields=['status', 'status_updated_at', 'new_serial_number', 'is_replaced'])
+        updated += 1
+
+    # Sync dispatch status
+    try:
+        dispatch.sync_status_from_items()
+    except Exception:
+        pass
+
+    if updated == 0:
+        return JsonResponse({'success': False, 'error': 'No items could be advanced.'}, status=400)
+
+    return JsonResponse({
+        'success': True,
+        'message': f"{updated} item(s) advanced to '{dict(DispatchItem.STATUS_CHOICES).get(next_status, next_status)}'.",
+        'new_status': next_status,
+        'is_replaced': is_replaced,
+    })
+
+
+# ============================================================
+# DISPATCH SLIP
+# ============================================================
+@login_required
+def dispatch_slip(request, pk):
+    dispatch = get_object_or_404(Dispatch, pk=pk)
+    shop = ShopSettings.load()
+
+    groups = OrderedDict()
+    for item in dispatch.items.select_related('warranty', 'warranty__supplier'):
+        supplier = item.warranty.supplier
+        key = supplier.pk if supplier else 0
+        if key not in groups:
+            groups[key] = {
+                'supplier': supplier,
+                'items': [],
+                'total_qty': 0,
+            }
+        groups[key]['items'].append(item)
+        groups[key]['total_qty'] += item.warranty.quantity
+
+    slips = list(groups.values())
+
+    return render(request, 'warranty/dispatch_slip.html', {
+        'dispatch': dispatch,
+        'shop': shop,
+        'slips': slips,
+        'supplier_count': len(slips),
+    })
+
+
+# ============================================================
+# DISPATCH ADVANCE (legacy — not used with supplier-wise)
 # ============================================================
 @login_required
 def dispatch_advance(request, pk):
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Invalid method.'}, status=405)
+
     dispatch = get_object_or_404(Dispatch, pk=pk)
+
+    if not dispatch.can_advance():
+        return JsonResponse({
+            'success': False,
+            'error': 'This dispatch is already delivered.'
+        }, status=400)
+
     if dispatch.advance_status():
-        return JsonResponse({'success': True, 'message': f"Status updated to '{dispatch.get_status_display()}'."})
+        return JsonResponse({
+            'success': True,
+            'message': f"Status updated to '{dispatch.get_status_display()}'.",
+            'status': dispatch.status,
+        })
     return JsonResponse({'success': False, 'error': 'Cannot advance status.'}, status=400)
 
 
 # ============================================================
-# DISPATCH DELETE (whole dispatch)
+# DISPATCH DELETE
 # ============================================================
 @login_required
 def dispatch_delete(request, pk):
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Invalid method.'}, status=405)
+
     dispatch = get_object_or_404(Dispatch, pk=pk)
     num = dispatch.dispatch_number
     dispatch.delete()
@@ -179,17 +412,15 @@ def dispatch_delete(request, pk):
 
 
 # ============================================================
-# DISPATCH CREATE — from selected approved warranties
+# DISPATCH CREATE
 # ============================================================
 @login_required
 def dispatch_create(request):
     if request.method == 'POST':
         warranty_ids = request.POST.getlist('warranty_ids')
+
         if not warranty_ids:
-            return JsonResponse({
-                'success': False,
-                'error': 'Please select at least one warranty.'
-            }, status=400)
+            return JsonResponse({'success': False, 'error': 'Please select at least one warranty.'}, status=400)
 
         warranties = Warranty.objects.filter(
             pk__in=warranty_ids,
@@ -198,10 +429,7 @@ def dispatch_create(request):
         ).select_related('supplier')
 
         if warranties.count() != len(warranty_ids):
-            return JsonResponse({
-                'success': False,
-                'error': 'Some selected warranties are invalid or no longer approved.'
-            }, status=400)
+            return JsonResponse({'success': False, 'error': 'Some warranties are invalid.'}, status=400)
 
         form = DispatchForm(request.POST)
         if not form.is_valid():
@@ -239,164 +467,119 @@ def dispatch_create(request):
 
     form = DispatchForm()
 
-    context = {
+    return render(request, 'warranty/dispatch_create.html', {
         'form': form,
         'warranties': warranties,
-    }
-    return render(request, 'warranty/dispatch_create.html', context)
+    })
 
 
 # ============================================================
-# COURIER LIST
+# DISPATCH EXPORT — Excel (.xlsx) + CSV
 # ============================================================
 @login_required
-def courier_list(request):
+def dispatch_export(request):
+    """Export dispatches as Excel or CSV."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from django.http import HttpResponse
+    import csv
+
+    fmt = request.GET.get('format', 'excel').lower()
     query = request.GET.get('q', '').strip()
     status_filter = request.GET.get('status', '').strip()
 
-    couriers = Courier.objects.all()
+    dispatches = Dispatch.objects.select_related('supplier').prefetch_related(
+        'items__warranty', 'items__warranty__supplier'
+    )
 
     if query:
-        couriers = couriers.filter(
-            Q(name__icontains=query) |
-            Q(phone__icontains=query) |
-            Q(email__icontains=query)
-        )
+        dispatches = dispatches.filter(
+            Q(courier_name__icontains=query) |
+            Q(tracking_number__icontains=query) |
+            Q(supplier__name__icontains=query) |
+            Q(items__warranty__invoice_number__icontains=query) |
+            Q(items__warranty__product_name__icontains=query) |
+            Q(items__warranty__customer_name__icontains=query)
+        ).distinct()
 
-    if status_filter == 'active':
-        couriers = couriers.filter(is_active=True)
-    elif status_filter == 'inactive':
-        couriers = couriers.filter(is_active=False)
+    valid_item_status = ('pending', 'courier', 'supplier_received', 'supplier_to_shop', 'customer_delivered')
+    if status_filter in valid_item_status:
+        dispatches = dispatches.filter(items__status=status_filter).distinct()
 
-    couriers = couriers.order_by('-created_at')
+    dispatches = dispatches.order_by('-created_at')
 
-    paginator = Paginator(couriers, 10)
-    page_obj = paginator.get_page(request.GET.get('page'))
+    headers = [
+        'Dispatch #', 'Courier', 'Tracking', 'Date', 'Status',
+        'Supplier', 'Invoice #', 'Product', 'Serial', 'Qty',
+        'Item Status', 'Customer', 'Phone',
+    ]
+    rows = []
+    for d in dispatches:
+        for item in d.items.all():
+            w = item.warranty
+            rows.append([
+                d.dispatch_number,
+                d.courier_name or '',
+                d.tracking_number or '',
+                d.dispatch_date.strftime('%Y-%m-%d') if d.dispatch_date else '',
+                d.get_status_display(),
+                w.supplier.name if w.supplier else '',
+                w.invoice_number,
+                w.product_name,
+                item.old_serial_number or w.serial_number,
+                w.quantity,
+                item.get_status_display(),
+                w.customer_name,
+                w.customer_phone,
+            ])
 
-    counts = {
-        'all': Courier.objects.count(),
-        'active': Courier.objects.filter(is_active=True).count(),
-        'inactive': Courier.objects.filter(is_active=False).count(),
-    }
+    if fmt == 'csv':
+        response = HttpResponse(content_type='text/csv')
+        response['Content-Disposition'] = 'attachment; filename="dispatches.csv"'
+        writer = csv.writer(response)
+        writer.writerow(headers)
+        for row in rows:
+            writer.writerow(row)
+        return response
 
-    form = CourierForm()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Dispatches'
 
-    context = {
-        'page_obj': page_obj,
-        'query': query,
-        'status_filter': status_filter,
-        'counts': counts,
-        'form': form,
-    }
-    return render(request, 'warranty/courier_list.html', context)
+    header_font = Font(bold=True, color='FFFFFF', size=11)
+    header_fill = PatternFill(start_color='4F46E5', end_color='4F46E5', fill_type='solid')
+    center = Alignment(horizontal='center', vertical='center')
+    thin_border = Border(
+        left=Side(style='thin', color='D1D5DB'),
+        right=Side(style='thin', color='D1D5DB'),
+        top=Side(style='thin', color='D1D5DB'),
+        bottom=Side(style='thin', color='D1D5DB'),
+    )
 
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = center
+        cell.border = thin_border
 
-# ============================================================
-# COURIER ADD
-# ============================================================
-@login_required
-def courier_add(request):
-    if request.method != 'POST':
-        return JsonResponse({'success': False, 'error': 'Invalid method.'}, status=405)
+    for row in rows:
+        ws.append(row)
+        for cell in ws[ws.max_row]:
+            cell.border = thin_border
 
-    form = CourierForm(request.POST)
-    if form.is_valid():
-        courier = form.save()
-        return JsonResponse({
-            'success': True,
-            'message': f"Courier '{courier.name}' added successfully.",
-            'courier': {
-                'id': courier.pk,
-                'name': courier.name,
-                'phone': courier.phone,
-                'email': courier.email,
-                'address': courier.address,
-                'tracking_url': courier.tracking_url,
-                'is_active': courier.is_active,
-            }
-        })
-    else:
-        errors = {}
-        for field, field_errors in form.errors.items():
-            errors[field] = [str(e) for e in field_errors]
-        return JsonResponse({'success': False, 'errors': errors}, status=400)
+    for col_idx, header in enumerate(headers, 1):
+        max_length = len(str(header))
+        for row in rows:
+            val = str(row[col_idx - 1]) if row[col_idx - 1] is not None else ''
+            max_length = max(max_length, len(val))
+        ws.column_dimensions[ws.cell(row=1, column=col_idx).column_letter].width = min(max_length + 3, 40)
 
+    ws.freeze_panes = 'A2'
 
-# ============================================================
-# COURIER EDIT
-# ============================================================
-@login_required
-def courier_edit(request, pk):
-    courier = get_object_or_404(Courier, pk=pk)
-
-    if request.method == 'POST':
-        form = CourierForm(request.POST, instance=courier)
-        if form.is_valid():
-            c = form.save()
-            return JsonResponse({
-                'success': True,
-                'message': f"Courier '{c.name}' updated successfully.",
-                'courier': {
-                    'id': c.pk,
-                    'name': c.name,
-                    'phone': c.phone,
-                    'email': c.email,
-                    'address': c.address,
-                    'tracking_url': c.tracking_url,
-                    'is_active': c.is_active,
-                }
-            })
-        else:
-            errors = {}
-            for field, field_errors in form.errors.items():
-                errors[field] = [str(e) for e in field_errors]
-            return JsonResponse({'success': False, 'errors': errors}, status=400)
-
-    return JsonResponse({
-        'success': True,
-        'courier': {
-            'id': courier.pk,
-            'name': courier.name,
-            'phone': courier.phone,
-            'email': courier.email,
-            'address': courier.address,
-            'tracking_url': courier.tracking_url,
-            'is_active': courier.is_active,
-        }
-    })
-
-
-# ============================================================
-# COURIER DELETE
-# ============================================================
-@login_required
-def courier_delete(request, pk):
-    if request.method != 'POST':
-        return JsonResponse({'success': False, 'error': 'Invalid method.'}, status=405)
-
-    courier = get_object_or_404(Courier, pk=pk)
-    name = courier.name
-    courier.delete()
-    return JsonResponse({'success': True, 'message': f"Courier '{name}' deleted."})
-
-
-# ============================================================
-# COURIER VIEW
-# ============================================================
-@login_required
-def courier_view(request, pk):
-    courier = get_object_or_404(Courier, pk=pk)
-    return JsonResponse({
-        'success': True,
-        'courier': {
-            'id': courier.pk,
-            'name': courier.name,
-            'phone': courier.phone,
-            'email': courier.email,
-            'address': courier.address,
-            'tracking_url': courier.tracking_url,
-            'is_active': courier.is_active,
-            'created_at': courier.created_at.strftime('%d %b %Y, %H:%M'),
-            'updated_at': courier.updated_at.strftime('%d %b %Y, %H:%M'),
-        }
-    })
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    response['Content-Disposition'] = 'attachment; filename="dispatches.xlsx"'
+    wb.save(response)
+    return response

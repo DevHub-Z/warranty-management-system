@@ -1,0 +1,171 @@
+{% extends 'base.html' %}
+
+{% block title %}Dispatch Slips{% endblock %}
+{% block page_title %}Dispatch Slips{% endblock %}
+
+{% block content %}
+<style>
+    .slip-paper {
+        background: #ffffff;
+        color: #0f172a;
+        padding: 14px 18px;
+        border: 2px solid #1e293b;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        font-size: 16px;
+        min-height: 80px;
+    }
+    .slip-paper .slip-title {
+        text-align: center;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 5px;
+        text-transform: uppercase;
+        padding-bottom: 4px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #1e293b;
+    }
+    .slip-paper .from-to-row {
+        display: grid;
+        grid-template-columns: 1fr 1px 1fr;
+        gap: 14px;
+        font-size: 16px;
+        line-height: 1.4;
+        align-items: stretch;
+    }
+    .slip-paper .from-to-row .divider {
+        background: #1e293b;
+        width: 1px;
+        height: 100%;
+    }
+    .slip-paper .from-to-row .col-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #64748b;
+        letter-spacing: 1.5px;
+        padding-bottom: 2px;
+        margin-bottom: 4px;
+    }
+    .slip-paper .col-name {
+        font-weight: 700;
+        font-size: 20px;
+        color: #0f172a;
+    }
+    .slip-paper .col-line {
+        font-size: 16px;
+        color: #475569;
+        line-height: 1.4;
+    }
+
+    @media print {
+        @page { size: A4 portrait; margin: 8mm; }
+        body * { visibility: hidden; }
+        .print-area, .print-area * { visibility: visible; }
+        .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+        .no-print { display: none !important; }
+        .slip-paper {
+            border: 2px solid #000 !important;
+            border-radius: 0 !important;
+            padding: 5mm 6mm !important;
+            margin: 0 0 3mm 0 !important;
+            page-break-inside: avoid;
+            box-shadow: none !important;
+            min-height: auto !important;
+            font-size: 16px !important;
+        }
+        .slip-paper .slip-title {
+            font-size: 15px !important;
+            letter-spacing: 4px !important;
+            padding-bottom: 3px !important;
+            margin-bottom: 6px !important;
+        }
+        .slip-paper .col-name { font-size: 20px !important; }
+        .slip-paper .col-line { font-size: 16px !important; }
+        .slip-paper .col-label { font-size: 12px !important; }
+    }
+</style>
+
+<div class="p-4 md:p-6 max-w-4xl mx-auto">
+
+    <!-- Action bar -->
+    <div class="mb-4 no-print flex items-center justify-between">
+        <a href="{% url 'warranty:dispatch_list' %}"
+           class="text-sm font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400">
+            ← Back to Dispatch List
+        </a>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400">
+                {{ supplier_count }} slip{{ supplier_count|pluralize }} — print &amp; attach to products
+            </span>
+            <button onclick="window.print()"
+                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                🖨 Print Slips
+            </button>
+        </div>
+    </div>
+
+    <!-- Info bar -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4 mb-4 no-print">
+        <div class="flex flex-wrap items-center gap-4 text-sm">
+            <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Dispatch</p>
+                <p class="font-mono font-bold text-slate-800 dark:text-white">{{ dispatch.dispatch_number }}</p>
+            </div>
+            <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Courier</p>
+                <p class="font-medium text-slate-800 dark:text-white">{{ dispatch.courier_name }}</p>
+            </div>
+            {% if dispatch.tracking_number %}
+            <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Tracking</p>
+                <p class="font-mono text-sm text-slate-800 dark:text-white">{{ dispatch.tracking_number }}</p>
+            </div>
+            {% endif %}
+            <div>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Date</p>
+                <p class="text-slate-800 dark:text-white">{{ dispatch.dispatch_date|date:"d M Y" }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- PRINT AREA -->
+    <div class="print-area">
+
+        {% for slip in slips %}
+        <div class="slip-paper">
+
+            <div class="slip-title">Courier Slip</div>
+
+            <div class="from-to-row">
+                <!-- LEFT: FROM (Shop) -->
+                <div>
+                    <p class="col-label">From</p>
+                    <p class="col-name">{{ shop.name }}</p>
+                    {% if shop.address %}<p class="col-line">{{ shop.address }}</p>{% endif %}
+                    {% if shop.phone %}<p class="col-line">{{ shop.phone }}</p>{% endif %}
+                </div>
+
+                <!-- MIDDLE: Vertical border -->
+                <div class="divider"></div>
+
+                <!-- RIGHT: TO (Supplier) -->
+                <div>
+                    <p class="col-label">To</p>
+                    <p class="col-name">{{ slip.supplier.name|default:"—" }}</p>
+                    {% if slip.supplier.address %}<p class="col-line">{{ slip.supplier.address }}</p>{% endif %}
+                    {% if slip.supplier.phone %}<p class="col-line">{{ slip.supplier.phone }}</p>{% endif %}
+                </div>
+            </div>
+
+        </div>
+        {% empty %}
+        <div class="text-center py-16 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+            <p class="text-slate-600 dark:text-slate-400 font-medium">No suppliers found for this dispatch.</p>
+            <p class="text-sm text-slate-500 dark:text-slate-500 mt-1">Ensure warranties have a supplier assigned.</p>
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+{% endblock %}

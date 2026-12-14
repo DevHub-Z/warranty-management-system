@@ -14,37 +14,82 @@
                 All created dispatches
             </p>
         </div>
-        <a href="{% url 'warranty:dispatch_create' %}"
-           class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            Create Dispatch
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Export Dropdown -->
+            <div class="relative" id="export-dropdown-wrap">
+                <button type="button" id="export-btn"
+                    class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export
+                </button>
+                <div id="export-menu" class="hidden absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50">
+                    <a href="{% url 'warranty:dispatch_export' %}?format=excel{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Excel (.xlsx)
+                    </a>
+                    <a href="{% url 'warranty:dispatch_export' %}?format=csv{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        CSV (.csv)
+                    </a>
+                </div>
+            </div>
+
+            <a href="{% url 'warranty:dispatch_create' %}"
+               class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Create Dispatch
+            </a>
+        </div>
     </div>
 
-    <!-- Tabs -->
-    <div class="flex items-center gap-2 mb-4 text-sm">
-        <a href="?{% if query %}q={{ query }}{% endif %}"
-           class="px-3 py-1.5 rounded-lg font-medium transition
-                  {% if not status_filter %}bg-indigo-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
-            All <span class="ml-1 text-xs opacity-75">({{ counts.all }})</span>
-        </a>
-        <a href="?status=pending{% if query %}&q={{ query }}{% endif %}"
-           class="px-3 py-1.5 rounded-lg font-medium transition
-                  {% if status_filter == 'pending' %}bg-amber-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
-            Pending <span class="ml-1 text-xs opacity-75">({{ counts.pending }})</span>
-        </a>
-        <a href="?status=in_courier{% if query %}&q={{ query }}{% endif %}"
-           class="px-3 py-1.5 rounded-lg font-medium transition
-                  {% if status_filter == 'in_courier' %}bg-blue-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
-            In Courier <span class="ml-1 text-xs opacity-75">({{ counts.in_courier }})</span>
-        </a>
-        <a href="?status=delivered{% if query %}&q={{ query }}{% endif %}"
-           class="px-3 py-1.5 rounded-lg font-medium transition
-                  {% if status_filter == 'delivered' %}bg-teal-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
-            Delivered <span class="ml-1 text-xs opacity-75">({{ counts.delivered }})</span>
-        </a>
+    <!-- Track-wise Tabs (scrollable on mobile) -->
+    <div class="overflow-x-auto pb-1 mb-4 -mx-4 px-4 md:mx-0 md:px-0">
+        <div class="flex items-center gap-2 text-sm min-w-max">
+            <a href="?{% if query %}q={{ query }}{% endif %}"
+               class="px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap
+                      {% if not status_filter %}bg-indigo-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                All <span class="ml-1 text-xs opacity-75">({{ counts.all }})</span>
+            </a>
+            <a href="?status=pending{% if query %}&q={{ query }}{% endif %}"
+               class="px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap
+                      {% if status_filter == 'pending' %}bg-slate-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                Pending <span class="ml-1 text-xs opacity-75">({{ counts.pending }})</span>
+            </a>
+            <a href="?status=courier{% if query %}&q={{ query }}{% endif %}"
+               class="px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap
+                      {% if status_filter == 'courier' %}bg-blue-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                Courier <span class="ml-1 text-xs opacity-75">({{ counts.courier }})</span>
+            </a>
+            <a href="?status=supplier_received{% if query %}&q={{ query }}{% endif %}"
+               class="px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap
+                      {% if status_filter == 'supplier_received' %}bg-amber-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                Supplier Received <span class="ml-1 text-xs opacity-75">({{ counts.supplier_received }})</span>
+            </a>
+            <a href="?status=supplier_to_shop{% if query %}&q={{ query }}{% endif %}"
+               class="px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap
+                      {% if status_filter == 'supplier_to_shop' %}bg-teal-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                Supplier → Shop <span class="ml-1 text-xs opacity-75">({{ counts.supplier_to_shop }})</span>
+            </a>
+            <a href="?status=customer_delivered{% if query %}&q={{ query }}{% endif %}"
+               class="px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap
+                      {% if status_filter == 'customer_delivered' %}bg-emerald-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                Delivered <span class="ml-1 text-xs opacity-75">({{ counts.customer_delivered }})</span>
+            </a>
+        </div>
     </div>
 
     <!-- Search -->
@@ -73,26 +118,26 @@
         </form>
     </div>
 
-    <!-- Table -->
+    <!-- Table (responsive) -->
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
         {% if page_obj.object_list %}
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
+            <table class="w-full text-sm min-w-[800px]">
                 <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                     <tr>
-                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Dispatch No.</th>
-                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Courier</th>
-                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Items</th>
-                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Supplier(s)</th>
-                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Date</th>
-                        <th class="text-center px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Status</th>
-                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Actions</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Dispatch No.</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Courier</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Items</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Supplier(s)</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Date</th>
+                        <th class="text-center px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Status</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                     {% for d in page_obj %}
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                        <td class="px-4 py-3 font-mono text-xs text-slate-800 dark:text-white">
+                        <td class="px-4 py-3 font-mono text-xs text-slate-800 dark:text-white whitespace-nowrap">
                             {{ d.dispatch_number }}
                         </td>
                         <td class="px-4 py-3">
@@ -101,53 +146,52 @@
                             <p class="text-xs text-slate-500 font-mono">{{ d.tracking_number }}</p>
                             {% endif %}
                         </td>
-                        <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
+                        <td class="px-4 py-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
                             {{ d.total_products }} items / {{ d.total_qty }} qty
                         </td>
                         <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
                             {% if d.supplier %}{{ d.supplier.name }}
                             {% else %}<span class="text-xs text-slate-400">Mixed</span>{% endif %}
                         </td>
-                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300 text-xs">
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300 text-xs whitespace-nowrap">
                             {{ d.dispatch_date|date:"d M Y" }}
                         </td>
                         <td class="px-4 py-3 text-center">
                             {% if d.status == 'pending' %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded">Pending</span>
+                            <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded whitespace-nowrap">Pending</span>
                             {% elif d.status == 'in_courier' %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded">In Courier</span>
+                            <span class="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded whitespace-nowrap">In Courier</span>
                             {% else %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 rounded">Delivered</span>
+                            <span class="px-2 py-0.5 text-xs font-medium bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 rounded whitespace-nowrap">Delivered</span>
                             {% endif %}
                         </td>
                         <td class="px-4 py-3 text-right">
-                            <div class="inline-flex items-center gap-2">
-                                <!-- View -->
-                                <a href="{% url 'warranty:dispatch_detail' d.pk %}"
-                                   title="View"
-                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition
-                                          dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                            <div class="inline-flex items-center gap-1.5 md:gap-2">
+                                <!-- Track (eye) -->
+                                <button type="button"
+                                        data-dispatch-track="{{ d.pk }}"
+                                        title="Track"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition
+                                               dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                     </svg>
-                                </a>
-                                <!-- Advance status -->
-                                {% if d.can_advance %}
-                                <button type="button"
-                                        data-dispatch-advance="{{ d.pk }}"
-                                        data-dispatch-next="{{ d.next_status_display }}"
-                                        title="Mark as {{ d.next_status_display }}"
-                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 transition
-                                               dark:bg-emerald-900/30 dark:text-emerald-300 dark:hover:bg-emerald-900/50">
+                                </button>
+
+                                <!-- Print Slip -->
+                                <a href="{% url 'warranty:dispatch_slip' d.pk %}"
+                                   title="Print Slips"
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
+                                          dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                            d="M9 5l7 7-7 7" />
+                                            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                     </svg>
-                                </button>
-                                {% endif %}
+                                </a>
+
                                 <!-- Delete -->
                                 <button type="button"
                                         data-dispatch-delete="{{ d.pk }}"
@@ -169,7 +213,7 @@
         </div>
 
         {% if page_obj.has_other_pages %}
-        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2">
             <p class="text-sm text-slate-500 dark:text-slate-400">
                 Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
             </p>
@@ -187,7 +231,7 @@
         {% endif %}
 
         {% else %}
-        <div class="text-center py-16">
+        <div class="text-center py-16 px-4">
             <svg class="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
@@ -206,7 +250,9 @@
     </div>
 </div>
 
+<!-- ============================================================ -->
 <!-- DELETE MODAL -->
+<!-- ============================================================ -->
 <div id="dispatch-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
         <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -234,22 +280,124 @@
     </div>
 </div>
 
-<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2"></div>
+<!-- ============================================================ -->
+<!-- TRACK MODAL — Supplier-wise -->
+<!-- ============================================================ -->
+<div id="dispatch-track-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full p-4 md:p-6 max-h-[90vh] overflow-y-auto">
+
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Track Dispatch</h3>
+                <p id="track-number" class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">—</p>
+            </div>
+            <button type="button" data-track-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div id="track-suppliers" class="space-y-4"></div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- REPLACE SERIAL MODAL -->
+<!-- ============================================================ -->
+<div id="replace-serial-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-4 md:p-6">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Supplier to Shop</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                    <span id="replace-supplier-name">—</span>
+                </p>
+            </div>
+            <button type="button" data-replace-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="replace-serial-form" class="space-y-4">
+            <div class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 text-xs text-blue-800 dark:text-blue-300">
+                ℹ️ If the product was replaced, check the box and enter the new serial number.
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="is_replaced" name="is_replaced"
+                    class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500">
+                <label for="is_replaced" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Product was replaced by supplier
+                </label>
+            </div>
+
+            <div id="new-serial-section" class="hidden">
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    New Serial Number <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" name="new_serial" id="new_serial"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="e.g., SN-NEW-2026-001">
+                <p id="new-serial-error" class="text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+
+            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center sm:justify-end gap-2 sm:gap-3 pt-2">
+                <button type="button" data-replace-close
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition text-center
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit"
+                    class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                    Confirm &amp; Advance
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 (function () {
     'use strict';
+    console.log('Dispatch List JS loaded');
 
+    // ============ TOAST ============
     function showToast(message, type) {
         type = type || 'success';
-        const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-indigo-600 text-white' };
+        const colors = {
+            success: 'bg-emerald-600 text-white',
+            error: 'bg-rose-600 text-white',
+            info: 'bg-indigo-600 text-white',
+            warning: 'bg-amber-600 text-white',
+        };
         const t = document.createElement('div');
         t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
         t.textContent = message;
         document.getElementById('toast-container').appendChild(t);
-        setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100%)'; setTimeout(() => t.remove(), 300); }, 3000);
+        setTimeout(() => {
+            t.style.opacity = '0';
+            t.style.transform = 'translateX(100%)';
+            setTimeout(() => t.remove(), 300);
+        }, 3000);
     }
 
     function getCsrfToken() {
@@ -257,7 +405,31 @@
         return m ? m[1] : '';
     }
 
-    // DELETE
+    function escapeHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    // ============ EXPORT DROPDOWN ============
+    const exportBtn = document.getElementById('export-btn');
+    const exportMenu = document.getElementById('export-menu');
+    const exportWrap = document.getElementById('export-dropdown-wrap');
+
+    if (exportBtn && exportMenu) {
+        exportBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            exportMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', function (e) {
+            if (!exportWrap.contains(e.target)) {
+                exportMenu.classList.add('hidden');
+            }
+        });
+    }
+
+    // ============ DELETE ============
     const deleteModal = document.getElementById('dispatch-delete-modal');
     let deletePk = null;
 
@@ -268,8 +440,12 @@
             deleteModal.classList.remove('hidden');
         });
     });
+
     document.querySelectorAll('[data-dispatch-delete-cancel]').forEach(function (btn) {
-        btn.addEventListener('click', function () { deleteModal.classList.add('hidden'); deletePk = null; });
+        btn.addEventListener('click', function () {
+            deleteModal.classList.add('hidden');
+            deletePk = null;
+        });
     });
 
     document.getElementById('confirm-dispatch-delete-btn').addEventListener('click', async function () {
@@ -288,33 +464,219 @@
                 showToast(data.error || 'Delete failed.', 'error');
             }
         } catch (err) {
+            console.error('Delete error:', err);
             showToast('Something went wrong.', 'error');
         }
     });
 
-    // ADVANCE STATUS
-    document.querySelectorAll('[data-dispatch-advance]').forEach(function (btn) {
+    // ============ TRACK MODAL (Supplier-wise) ============
+    const trackModal = document.getElementById('dispatch-track-modal');
+    const replaceModal = document.getElementById('replace-serial-modal');
+    const replaceForm = document.getElementById('replace-serial-form');
+
+    const itemSteps = ['Pending', 'Courier', 'Supplier Rec.', 'To Shop', 'Delivered'];
+    const itemStepColors = {
+        1: 'bg-slate-500',
+        2: 'bg-blue-600',
+        3: 'bg-amber-600',
+        4: 'bg-teal-600',
+        5: 'bg-emerald-600',
+    };
+
+    let currentDispatchPk = null;
+    let currentSupplierPk = null;
+    let currentSupplierName = null;
+
+    document.querySelectorAll('[data-dispatch-track]').forEach(function (btn) {
         btn.addEventListener('click', async function () {
-            const pk = btn.getAttribute('data-dispatch-advance');
-            const next = btn.getAttribute('data-dispatch-next');
-            if (!confirm('Mark this dispatch as "' + next + '"?')) return;
+            const pk = btn.getAttribute('data-dispatch-track');
+            currentDispatchPk = pk;
+
             try {
-                const res = await fetch('/dispatch/' + pk + '/advance/', {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                const res = await fetch('/dispatch/' + pk + '/track/', {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
                 });
-                const data = await res.json();
-                if (data.success) {
-                    showToast(data.message, 'success');
-                    setTimeout(() => window.location.reload(), 700);
-                } else {
-                    showToast(data.error || 'Failed.', 'error');
+
+                if (!res.ok) {
+                    showToast('Failed to load track data (HTTP ' + res.status + ').', 'error');
+                    return;
                 }
+
+                const data = await res.json();
+
+                if (!data.success) {
+                    showToast('Invalid response.', 'error');
+                    return;
+                }
+
+                const d = data.dispatch;
+                document.getElementById('track-number').textContent = d.number + ' — ' + d.courier;
+
+                const container = document.getElementById('track-suppliers');
+                container.innerHTML = '';
+
+                data.groups.forEach(function (g) {
+                    const step = g.status_step;
+
+                    // Timeline HTML
+                    let timeline = '<div class="flex items-center justify-between mb-3 overflow-x-auto pb-1">';
+                    itemSteps.forEach(function (label, i) {
+                        const num = i + 1;
+                        const isDone = num <= step;
+                        const bg = isDone ? (itemStepColors[num] || 'bg-slate-500') : 'bg-slate-200 dark:bg-slate-700';
+                        const textColor = isDone ? 'text-white' : 'text-slate-500';
+                        timeline += '<div class="flex flex-col items-center flex-1 min-w-[60px]">' +
+                            '<div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold ' + bg + ' ' + textColor + '">' +
+                            (num < step ? '✓' : num) +
+                            '</div>' +
+                            '<p class="text-[9px] mt-1 text-center leading-tight ' + (isDone ? 'text-slate-800 dark:text-white font-medium' : 'text-slate-400') + '">' + label + '</p>' +
+                            '</div>';
+                        if (i < itemSteps.length - 1) {
+                            timeline += '<div class="flex-1 h-0.5 ' + (num < step ? (itemStepColors[num] || 'bg-slate-500') : 'bg-slate-200 dark:bg-slate-700') + '"></div>';
+                        }
+                    });
+                    timeline += '</div>';
+
+                    // Items HTML
+                    let itemsHtml = '<div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-1">';
+                    g.items.forEach(function (it) {
+                        itemsHtml += '<div class="flex flex-col sm:flex-row sm:justify-between text-xs gap-0.5">' +
+                            '<span class="text-slate-700 dark:text-slate-300"><strong>' + escapeHtml(it.product) + '</strong> · ' + escapeHtml(it.serial) +
+                            (it.is_replaced && it.new_serial ? ' <span class="text-emerald-600 dark:text-emerald-400">→ ' + escapeHtml(it.new_serial) + '</span>' : '') +
+                            '</span>' +
+                            '<span class="text-slate-500 dark:text-slate-400 sm:text-right">' + escapeHtml(it.invoice) + '</span>' +
+                            '</div>';
+                    });
+                    itemsHtml += '</div>';
+
+                    // Action button
+                    let actionHtml = '';
+                    if (g.can_advance) {
+                        if (g.needs_replace_form) {
+                            actionHtml = '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="supplier_to_shop" class="mt-3 w-full px-3 py-1.5 text-xs font-medium text-white bg-amber-600 rounded hover:bg-amber-700 transition">→ Supplier to Shop (Replace?)</button>';
+                        } else {
+                            const nextLabel = g.next_status_display || 'Advance';
+                            actionHtml = '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="' + escapeHtml(g.next_status || '') + '" class="mt-3 w-full px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded hover:bg-indigo-700 transition">→ ' + escapeHtml(nextLabel) + '</button>';
+                        }
+                    } else {
+                        actionHtml = '<div class="mt-3 text-xs text-center text-emerald-600 dark:text-emerald-400 font-medium">✅ Delivered</div>';
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = 'border border-slate-200 dark:border-slate-700 rounded-lg p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50';
+                    card.innerHTML =
+                        '<div class="flex items-center justify-between gap-2 mb-2">' +
+                            '<div class="min-w-0">' +
+                                '<p class="font-semibold text-slate-800 dark:text-white text-sm truncate">' + escapeHtml(g.supplier_name) + '</p>' +
+                                '<p class="text-xs text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(g.supplier_phone || '') + (g.supplier_phone ? ' · ' : '') + g.items.length + ' item(s) · ' + g.total_qty + ' qty</p>' +
+                            '</div>' +
+                            '<span class="px-2 py-0.5 text-[10px] font-medium rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 flex-shrink-0">' + escapeHtml(g.status_display || '—') + '</span>' +
+                        '</div>' +
+                        timeline +
+                        itemsHtml +
+                        actionHtml;
+                    container.appendChild(card);
+                });
+
+                trackModal.classList.remove('hidden');
+
+                // Attach supplier advance handlers
+                document.querySelectorAll('[data-supplier-advance]').forEach(function (b) {
+                    b.addEventListener('click', function () {
+                        const pk2 = b.getAttribute('data-dispatch-pk');
+                        const spk = b.getAttribute('data-supplier-pk');
+                        const spname = b.getAttribute('data-supplier-name');
+                        const nextStatus = b.getAttribute('data-next-status');
+
+                        currentDispatchPk = pk2;
+                        currentSupplierPk = spk;
+                        currentSupplierName = spname;
+
+                        if (nextStatus === 'supplier_to_shop') {
+                            document.getElementById('replace-supplier-name').textContent = spname;
+                            document.getElementById('is_replaced').checked = false;
+                            document.getElementById('new-serial-section').classList.add('hidden');
+                            document.getElementById('new_serial').value = '';
+                            document.getElementById('new-serial-error').classList.add('hidden');
+                            replaceModal.classList.remove('hidden');
+                        } else {
+                            advanceSupplier(pk2, spk, '', false);
+                        }
+                    });
+                });
+
             } catch (err) {
-                showToast('Something went wrong.', 'error');
+                console.error('Track error:', err);
+                showToast('Failed to load track info.', 'error');
             }
         });
     });
+
+    document.querySelectorAll('[data-track-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            trackModal.classList.add('hidden');
+        });
+    });
+
+    // ============ REPLACE SERIAL MODAL ============
+    document.getElementById('is_replaced').addEventListener('change', function (e) {
+        const section = document.getElementById('new-serial-section');
+        if (e.target.checked) {
+            section.classList.remove('hidden');
+        } else {
+            section.classList.add('hidden');
+        }
+    });
+
+    document.querySelectorAll('[data-replace-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            replaceModal.classList.add('hidden');
+        });
+    });
+
+    replaceForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const isReplaced = document.getElementById('is_replaced').checked;
+        const newSerial = document.getElementById('new_serial').value.trim();
+        const errEl = document.getElementById('new-serial-error');
+
+        if (isReplaced && !newSerial) {
+            errEl.textContent = 'New serial number is required.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        errEl.classList.add('hidden');
+
+        advanceSupplier(currentDispatchPk, currentSupplierPk, isReplaced ? newSerial : '', isReplaced);
+    });
+
+    // ============ ADVANCE SUPPLIER ============
+    async function advanceSupplier(dispatchPk, supplierPk, newSerial, isReplaced) {
+        try {
+            const formData = new FormData();
+            if (newSerial) formData.append('new_serial', newSerial);
+            if (isReplaced) formData.append('is_replaced', 'on');
+
+            const res = await fetch('/dispatch/' + dispatchPk + '/supplier/' + supplierPk + '/advance/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData,
+            });
+            const data = await res.json();
+            if (data.success) {
+                replaceModal.classList.add('hidden');
+                trackModal.classList.add('hidden');
+                showToast(data.message, 'success');
+                setTimeout(() => window.location.reload(), 700);
+            } else {
+                showToast(data.error || 'Failed.', 'error');
+            }
+        } catch (err) {
+            console.error('Advance error:', err);
+            showToast('Something went wrong.', 'error');
+        }
+    }
+
 })();
 </script>
 {% endblock %}

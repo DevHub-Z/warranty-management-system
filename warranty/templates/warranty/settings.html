@@ -25,7 +25,7 @@
     </div>
 
     <!-- Form -->
-    <form method="post" enctype="multipart/form-data" class="space-y-5">
+    <form method="post" class="space-y-5">
         {% csrf_token %}
 
         {% if form.non_field_errors %}
@@ -55,17 +55,6 @@
                 </div>
 
                 {% include 'warranty/_field.html' with field=form.address %}
-                {% include 'warranty/_field.html' with field=form.logo %}
-
-                {% if shop.logo %}
-                <div class="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
-                    <img src="{{ shop.logo.url }}" alt="Shop logo" class="w-16 h-16 object-contain bg-white rounded border border-slate-200">
-                    <div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400">Current logo</p>
-                        <p class="text-xs text-slate-600 dark:text-slate-300">{{ shop.logo.name }}</p>
-                    </div>
-                </div>
-                {% endif %}
             </div>
         </div>
 
@@ -86,7 +75,7 @@
             </div>
         </div>
 
-        <!-- Last Updated info -->
+        <!-- Last Updated -->
         <p class="text-xs text-slate-500 dark:text-slate-400 text-center">
             Last updated: {{ shop.updated_at|date:"d M Y, H:i" }}
         </p>

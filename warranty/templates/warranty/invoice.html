@@ -29,24 +29,14 @@
     .invoice-paper table th { font-size: 15px; padding: 14px 12px; }
     .invoice-paper table td { font-size: 15px; padding: 14px 12px; }
 
-    /* Shop info text: compact line height */
-    .shop-info-text {
-        line-height: 1.25;
-    }
-    .shop-info-text p {
-        margin: 0;
-    }
+    .shop-info-text { line-height: 1.25; }
+    .shop-info-text p { margin: 0; }
 
-    /* Invoice info right side compact */
-    .invoice-info-text {
-        line-height: 1.25;
-    }
-    .invoice-info-text p {
-        margin: 0;
-    }
+    .invoice-info-text { line-height: 1.25; }
+    .invoice-info-text p { margin: 0; }
 
     /* ============================================
-       PRINT: A4 HALF PAGE — NO BORDER
+       PRINT
        ============================================ */
     @media print {
         @page {
@@ -123,7 +113,7 @@
             <!-- ==================== HEADER ==================== -->
             <div class="grid grid-cols-3 gap-4 border-b border-slate-800 pb-3 mb-3 items-start">
 
-                <!-- Left: Shop (name + compact text) -->
+                <!-- Left: Shop -->
                 <div>
                     <h1 class="font-bold text-indigo-700 leading-tight">{{ shop.name }}</h1>
                     <div class="shop-info-text text-slate-700 mt-1">
@@ -140,7 +130,7 @@
                     </p>
                 </div>
 
-                <!-- Right: Invoice Info + Status -->
+                <!-- Right: Invoice Info + Dynamic Status -->
                 <div class="text-right">
                     <div class="invoice-info-text text-slate-700">
                         <p class="label uppercase text-slate-500 tracking-wider">Invoice</p>
@@ -149,9 +139,11 @@
                         <p>{{ warranty.created_at|date:"h:i A" }}</p>
                     </div>
 
-                    <!-- Status below invoice info -->
+                    <!-- Dynamic Status Badge -->
                     <div class="mt-2">
-                        {% if warranty.status == 'pending' %}
+                        {% if warranty.delivered_to_customer %}
+                        <span class="px-3 py-1 text-sm font-medium bg-emerald-100 text-emerald-800 rounded-full">✓ Delivered</span>
+                        {% elif warranty.status == 'pending' %}
                         <span class="px-3 py-1 text-sm font-medium bg-amber-100 text-amber-800 rounded-full">Pending Approval</span>
                         {% elif warranty.status == 'approved' %}
                         <span class="px-3 py-1 text-sm font-medium bg-indigo-100 text-indigo-800 rounded-full">Approved</span>
@@ -166,7 +158,7 @@
                 </div>
             </div>
 
-            <!-- ==================== CUSTOMER INFO (immediately below header) ==================== -->
+            <!-- ==================== CUSTOMER INFO ==================== -->
             <div class="mb-4">
                 <p class="big text-slate-900">{{ warranty.customer_name }}</p>
                 <p class="text-slate-700">{{ warranty.customer_phone }}</p>
@@ -192,7 +184,15 @@
                             <p class="text-sm text-slate-500 mt-0.5">Model: {{ warranty.model_number }}</p>
                             {% endif %}
                         </td>
-                        <td class="font-mono text-slate-700 border-b border-slate-200">{{ warranty.serial_number }}</td>
+                        <td class="font-mono text-slate-700 border-b border-slate-200">
+                            {% if replaced_item %}
+                            <p class="text-xs text-slate-400 line-through">{{ replaced_item.old_serial_number }}</p>
+                            <p class="font-semibold text-emerald-600 dark:text-emerald-400">{{ replaced_item.new_serial_number }}</p>
+                            <p class="text-[10px] text-emerald-600 mt-0.5">(Replaced)</p>
+                            {% else %}
+                            {{ warranty.serial_number }}
+                            {% endif %}
+                        </td>
                         <td class="text-slate-700 border-b border-slate-200">{{ warranty.problem_description|truncatechars:80 }}</td>
                         <td class="text-center font-semibold text-slate-900 border-b border-slate-200">{{ warranty.quantity }}</td>
                     </tr>

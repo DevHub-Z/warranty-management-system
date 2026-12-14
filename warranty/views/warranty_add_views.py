@@ -7,7 +7,6 @@ from warranty.models import Warranty, ShopSettings
 
 @login_required
 def warranty_add(request):
-    """Add a new warranty (status=pending). Supplier assigned later via approval."""
     if request.method == 'POST':
         form = WarrantyForm(request.POST, request.FILES)
         if form.is_valid():
@@ -33,7 +32,18 @@ def invoice_view(request, pk):
     """Printable customer invoice for a warranty."""
     warranty = get_object_or_404(Warranty, pk=pk)
     shop = ShopSettings.load()
-    return render(request, 'warranty/invoice.html', {
+
+    # Get replacement info from dispatch items
+    items = list(warranty.dispatch_items.all())
+    replaced_item = None
+    for it in items:
+        if it.is_replaced and it.new_serial_number:
+            replaced_item = it
+            break
+
+    context = {
         'warranty': warranty,
         'shop': shop,
-    })
+        'replaced_item': replaced_item,
+    }
+    return render(request, 'warranty/invoice.html', context)

@@ -94,6 +94,16 @@ class Warranty(models.Model):
     note = models.TextField(blank=True)
     invoice_file = models.FileField(upload_to='invoices/', blank=True, null=True)
 
+    # --- Customer Delivery ---
+    delivered_to_customer = models.BooleanField(default=False)
+    delivery_date = models.DateField(null=True, blank=True)
+    delivery_note = models.TextField(blank=True)
+    delivery_charge = models.DecimalField(
+        max_digits=10, decimal_places=2,
+        default=0, blank=True, null=True,
+        help_text="Charge applied at delivery time."
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -170,15 +180,32 @@ class Warranty(models.Model):
     def can_be_dispatched(self):
         return self.status == 'approved' and self.supplier_id is not None
 
+    @property
+    def is_ready_for_delivery(self):
+        """True if not yet delivered AND all dispatch items reached 'supplier_to_shop' or beyond."""
+        if self.delivered_to_customer:
+            return False
+        items = self.dispatch_items.all()
+        if not items.exists():
+            return False
+        # 'supplier_to_shop' বা 'customer_delivered' — দুটোই acceptable
+        return all(it.status in ('supplier_to_shop', 'customer_delivered') for it in items)
+
+
+
+    def sync_delivery_status(self):
+        """Auto-mark delivered_to_customer if all dispatch items are delivered."""
+        if self.is_ready_for_delivery:
+            self.delivered_to_customer = True
+            self.delivery_date = timezone.now().date()
+            self.save(update_fields=['delivered_to_customer', 'delivery_date'])
+
 
 # ============================================================
 # Dispatch (Courier Trip) + DispatchItem (Product)
 # ============================================================
-# ============================================================
-# Dispatch (Courier Trip) + DispatchItem (Product)
-# ============================================================
 class Dispatch(models.Model):
-    """A courier trip for a single supplier with multiple products."""
+    """A courier trip for a supplier with multiple products."""
 
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -189,12 +216,12 @@ class Dispatch(models.Model):
     STATUS_FLOW = ['pending', 'in_courier', 'delivered']
 
     supplier = models.ForeignKey(
-    Supplier,
-    on_delete=models.PROTECT,
-    related_name='dispatches',
-    null=True,          # ← যোগ করুন
-    blank=True,         # ← যোগ করুন
-    help_text="Set automatically for single-supplier dispatch; null for mixed."
+        Supplier,
+        on_delete=models.PROTECT,
+        related_name='dispatches',
+        null=True,
+        blank=True,
+        help_text="Set automatically for single-supplier dispatch; null for mixed."
     )
 
     courier_name = models.CharField(max_length=100)
@@ -257,9 +284,35 @@ class Dispatch(models.Model):
         self.save(update_fields=['status', 'updated_at'])
         return True
 
+    def sync_status_from_items(self):
+        """Sync Dispatch.status field from items' statuses."""
+        items = list(self.items.all())
+        if not items:
+            return
+        statuses = {item.status for item in items}
+        if statuses == {'customer_delivered'}:
+            new_status = 'delivered'
+        elif statuses <= {'pending'}:
+            new_status = 'pending'
+        else:
+            new_status = 'in_courier'
+        if self.status != new_status:
+            self.status = new_status
+            self.save(update_fields=['status', 'updated_at'])
+
 
 class DispatchItem(models.Model):
-    """A single warranty inside a dispatch."""
+    """A single warranty inside a dispatch, with supplier-wise tracking."""
+
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('courier', 'In Courier'),
+        ('supplier_received', 'Supplier Received'),
+        ('supplier_to_shop', 'Supplier to Shop'),
+        ('customer_delivered', 'Customer Delivered'),
+    ]
+
+    STATUS_FLOW = ['pending', 'courier', 'supplier_received', 'supplier_to_shop', 'customer_delivered']
 
     dispatch = models.ForeignKey(
         Dispatch,
@@ -268,11 +321,23 @@ class DispatchItem(models.Model):
     )
     warranty = models.ForeignKey(
         Warranty,
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
         related_name='dispatch_items',
     )
+    delivery_charge = models.DecimalField(
+        max_digits=10, decimal_places=2,
+        default=0, blank=True, null=True,
+        help_text="Charge applied at delivery time."
+    )
     old_serial_number = models.CharField(max_length=100, blank=True)
+    new_serial_number = models.CharField(max_length=100, blank=True)
+    is_replaced = models.BooleanField(default=False)
     note = models.CharField(max_length=255, blank=True)
+
+    # Supplier-wise tracking
+    status = models.CharField(max_length=25, choices=STATUS_CHOICES, default='pending')
+    status_updated_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -288,6 +353,46 @@ class DispatchItem(models.Model):
             self.old_serial_number = self.warranty.serial_number
         super().save(*args, **kwargs)
 
+    def next_status(self):
+        try:
+            idx = self.STATUS_FLOW.index(self.status)
+            if idx + 1 < len(self.STATUS_FLOW):
+                return self.STATUS_FLOW[idx + 1]
+        except ValueError:
+            pass
+        return None
+
+    def next_status_display(self):
+        nxt = self.next_status()
+        return dict(self.STATUS_CHOICES).get(nxt, nxt) if nxt else None
+
+    def can_advance(self):
+        return self.status != 'customer_delivered'
+
+    def advance_status(self):
+        nxt = self.next_status()
+        if not nxt:
+            return False
+        self.status = nxt
+        self.status_updated_at = timezone.now()
+        self.save(update_fields=['status', 'status_updated_at'])
+        try:
+            self.dispatch.sync_status_from_items()
+        except Exception:
+            pass
+        return True
+
+    @property
+    def status_step(self):
+        try:
+            return self.STATUS_FLOW.index(self.status) + 1
+        except ValueError:
+            return 0
+
+    @property
+    def needs_replacement_form(self):
+        return self.status == 'supplier_received'
+
 
 # ============================================================
 # Shop Settings (Singleton)
@@ -299,7 +404,6 @@ class ShopSettings(models.Model):
     address = models.TextField(blank=True)
     phone = models.CharField(max_length=50, blank=True)
     email = models.EmailField(blank=True)
-    logo = models.ImageField(upload_to='shop/', blank=True, null=True)
     footer_note = models.CharField(
         max_length=255,
         default="This is a computer-generated invoice. No signature required.",
@@ -315,7 +419,6 @@ class ShopSettings(models.Model):
         return self.name
 
     def save(self, *args, **kwargs):
-        # Enforce singleton
         self.pk = 1
         super().save(*args, **kwargs)
 
@@ -351,6 +454,3 @@ class Courier(models.Model):
 
     def __str__(self):
         return self.name
-
-# ============================================================
-
