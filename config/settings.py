@@ -84,6 +84,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # ============================================================
 # DATABASE
 # ============================================================
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -96,13 +97,8 @@ DATABASES = {
             'sslmode': config('DB_SSLMODE', default='prefer'),
         },
     },
-
-    'neon': dj_database_url.parse(
-        config('NEON_DATABASE_URL'),
-        conn_max_age=600,
-        ssl_require=True,
-    ),
 }
+
 
 # ============================================================
 # PASSWORD VALIDATION
