@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice {{ warranty.invoice_number }}{% endblock %}
+{% block page_title %}Invoice{% endblock %}
+
+{% block content %}
+<style>
+    /* ============================================
+       SCREEN
+       ============================================ */
+    .invoice-paper {
+        background: #ffffff;
+        color: #0f172a;
+        border-radius: 12px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+        padding: 40px;
+        max-width: 900px;
+        margin: 0 auto;
+        font-size: 18px;
+        line-height: 1.5;
+        display: flex;
+        flex-direction: column;
+        min-height: 700px;
+    }
+    .invoice-paper h1 { font-size: 32px; }
+    .invoice-paper .label { font-size: 14px; }
+    .invoice-paper .big { font-size: 20px; font-weight: 700; }
+    .invoice-paper table { font-size: 15px; }
+    .invoice-paper table th { font-size: 15px; padding: 14px 12px; }
+    .invoice-paper table td { font-size: 15px; padding: 14px 12px; }
+
+    /* Shop info text: compact line height */
+    .shop-info-text {
+        line-height: 1.25;
+    }
+    .shop-info-text p {
+        margin: 0;
+    }
+
+    /* Invoice info right side compact */
+    .invoice-info-text {
+        line-height: 1.25;
+    }
+    .invoice-info-text p {
+        margin: 0;
+    }
+
+    /* ============================================
+       PRINT: A4 HALF PAGE — NO BORDER
+       ============================================ */
+    @media print {
+        @page {
+            size: A4 portrait;
+            margin: 8mm;
+        }
+        body { background: white !important; }
+        .no-print { display: none !important; }
+
+        body * { visibility: hidden; }
+        .print-area, .print-area * { visibility: visible; }
+        .print-area {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+        }
+
+        .invoice-paper {
+            box-shadow: none !important;
+            border: none !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            max-width: 100% !important;
+            width: 100%;
+            min-height: auto;
+            height: auto;
+            page-break-inside: avoid;
+            page-break-after: always;
+            font-size: 18px !important;
+            line-height: 1.4 !important;
+        }
+
+        .invoice-paper h1 { font-size: 22px !important; }
+        .invoice-paper .label { font-size: 12px !important; }
+        .invoice-paper .big { font-size: 18px !important; }
+        .invoice-paper table { font-size: 15px !important; }
+        .invoice-paper table th { font-size: 15px !important; padding: 6px 8px !important; }
+        .invoice-paper table td { font-size: 15px !important; padding: 8px !important; }
+
+        .warranty-details { font-size: 15px !important; line-height: 1.4 !important; }
+
+        .shop-info-text { line-height: 1.2 !important; }
+        .invoice-info-text { line-height: 1.2 !important; }
+    }
+</style>
+
+<div class="p-4 md:p-6">
+
+    <!-- Action bar -->
+    <div class="mb-4 max-w-[900px] mx-auto flex items-center justify-between no-print">
+        <a href="{% url 'warranty:warranty_list' %}"
+           class="text-sm font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400">
+            ← Back to List
+        </a>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'warranty:warranty_add' %}"
+               class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                      dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                + Add Another
+            </a>
+            <button onclick="window.print()"
+                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                🖨 Print Invoice
+            </button>
+        </div>
+    </div>
+
+    <!-- PRINT AREA -->
+    <div class="print-area">
+        <div class="invoice-paper">
+
+            <!-- ==================== HEADER ==================== -->
+            <div class="grid grid-cols-3 gap-4 border-b border-slate-800 pb-3 mb-3 items-start">
+
+                <!-- Left: Shop (name + compact text) -->
+                <div>
+                    <h1 class="font-bold text-indigo-700 leading-tight">{{ shop.name }}</h1>
+                    <div class="shop-info-text text-slate-700 mt-1">
+                        {% if shop.address %}<p>{{ shop.address }}</p>{% endif %}
+                        {% if shop.phone %}<p>{{ shop.phone }}</p>{% endif %}
+                        {% if shop.email %}<p>{{ shop.email }}</p>{% endif %}
+                    </div>
+                </div>
+
+                <!-- Center: Customer Copy -->
+                <div class="flex items-center justify-center">
+                    <p class="text-sm font-bold text-slate-800 uppercase tracking-widest border-2 border-slate-800 px-3 py-1">
+                        Customer Copy
+                    </p>
+                </div>
+
+                <!-- Right: Invoice Info + Status -->
+                <div class="text-right">
+                    <div class="invoice-info-text text-slate-700">
+                        <p class="label uppercase text-slate-500 tracking-wider">Invoice</p>
+                        <p class="big font-mono text-slate-900">{{ warranty.invoice_number }}</p>
+                        <p>{{ warranty.created_at|date:"d M Y" }}</p>
+                        <p>{{ warranty.created_at|date:"h:i A" }}</p>
+                    </div>
+
+                    <!-- Status below invoice info -->
+                    <div class="mt-2">
+                        {% if warranty.status == 'pending' %}
+                        <span class="px-3 py-1 text-sm font-medium bg-amber-100 text-amber-800 rounded-full">Pending Approval</span>
+                        {% elif warranty.status == 'approved' %}
+                        <span class="px-3 py-1 text-sm font-medium bg-indigo-100 text-indigo-800 rounded-full">Approved</span>
+                        {% elif warranty.status == 'active' %}
+                        <span class="px-3 py-1 text-sm font-medium bg-emerald-100 text-emerald-800 rounded-full">Active</span>
+                        {% elif warranty.status == 'expired' %}
+                        <span class="px-3 py-1 text-sm font-medium bg-rose-100 text-rose-800 rounded-full">Expired</span>
+                        {% else %}
+                        <span class="px-3 py-1 text-sm font-medium bg-slate-200 text-slate-800 rounded-full">Claimed</span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== CUSTOMER INFO (immediately below header) ==================== -->
+            <div class="mb-4">
+                <p class="big text-slate-900">{{ warranty.customer_name }}</p>
+                <p class="text-slate-700">{{ warranty.customer_phone }}</p>
+            </div>
+
+            <!-- ==================== PRODUCT TABLE ==================== -->
+            <table class="w-full border border-slate-300 mb-4">
+                <thead class="bg-slate-100">
+                    <tr>
+                        <th class="text-left font-semibold text-slate-700 border-b border-slate-300 w-14">#</th>
+                        <th class="text-left font-semibold text-slate-700 border-b border-slate-300">Product</th>
+                        <th class="text-left font-semibold text-slate-700 border-b border-slate-300">Serial</th>
+                        <th class="text-left font-semibold text-slate-700 border-b border-slate-300">Problem</th>
+                        <th class="text-center font-semibold text-slate-700 border-b border-slate-300 w-16">Qty</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="text-slate-600 border-b border-slate-200">1</td>
+                        <td class="border-b border-slate-200">
+                            <p class="font-semibold text-slate-900">{{ warranty.product_name }}</p>
+                            {% if warranty.model_number %}
+                            <p class="text-sm text-slate-500 mt-0.5">Model: {{ warranty.model_number }}</p>
+                            {% endif %}
+                        </td>
+                        <td class="font-mono text-slate-700 border-b border-slate-200">{{ warranty.serial_number }}</td>
+                        <td class="text-slate-700 border-b border-slate-200">{{ warranty.problem_description|truncatechars:80 }}</td>
+                        <td class="text-center font-semibold text-slate-900 border-b border-slate-200">{{ warranty.quantity }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- ==================== BOTTOM: Warranty + Signature ==================== -->
+            <div class="grid grid-cols-2 gap-5 mb-4">
+
+                <!-- Left: Warranty (text only) -->
+                <div class="warranty-details text-slate-700 space-y-1">
+                    <p><span class="text-slate-500">Purchase Date:</span> {{ warranty.purchase_date|date:"d M Y" }}</p>
+                    <p><span class="text-slate-500">Duration:</span> {{ warranty.duration_value }} {{ warranty.get_duration_unit_display }}</p>
+                    <p><span class="text-slate-500">Expiry:</span> {{ warranty.expiry_date|date:"d M Y" }}</p>
+                </div>
+
+                <!-- Right: Signature -->
+                <div class="flex flex-col justify-end">
+                    <div class="mt-auto pt-10">
+                        <div class="border-t-2 border-slate-400 pt-2">
+                            <p class="text-sm text-center text-slate-600">Authorized Signature</p>
+                            <p class="text-xs text-center text-slate-400 mt-4">{{ shop.name }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== FOOTER ==================== -->
+            <p class="text-sm text-slate-400 text-center pt-3 border-t border-slate-200 mt-auto">
+                {{ shop.footer_note|default:"This is a computer-generated invoice. No signature required." }}
+            </p>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

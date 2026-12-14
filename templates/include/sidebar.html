@@ -1,0 +1,312 @@
+{% load static %}
+
+<aside id="sidebar"
+    class="fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col
+           transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out
+           dark:bg-slate-900 dark:border-slate-800">
+
+    <!-- Brand -->
+    <div class="h-16 flex items-center justify-between px-6 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
+        <a href="{% url 'warranty:dashboard' %}" class="flex items-center gap-2">
+            <div class="w-9 h-9 bg-indigo-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                </svg>
+            </div>
+            <span class="text-lg font-bold tracking-wide text-slate-800 dark:text-white">WarrantyMS</span>
+        </a>
+        <button id="sidebar-close"
+            class="lg:hidden text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+
+        <!-- Dashboard -->
+        <a href="{% url 'warranty:dashboard' %}"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                   {% if request.resolver_match.url_name == 'dashboard' %}
+                     bg-indigo-600 text-white
+                   {% else %}
+                     text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                     dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white
+                   {% endif %} transition">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+            <span>Dashboard</span>
+        </a>
+
+        <!-- MANAGEMENT label -->
+        <div class="pt-4 pb-1 px-3">
+            <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Management</p>
+        </div>
+
+        <!-- ============ Warranty (collapsible) ============ -->
+        {% with url_name=request.resolver_match.url_name %}
+        {% with is_warranty_open=0 %}
+        <div>
+            <button type="button" data-submenu-toggle="warranty-submenu"
+                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                       {% if url_name == 'warranty_add' or url_name == 'invoice' %}
+                         bg-indigo-600 text-white
+                       {% else %}
+                         text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                         dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white
+                       {% endif %} transition">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+                <span class="flex-1 text-left">Warranty</span>
+                <svg class="w-4 h-4 submenu-chevron transition-transform duration-200
+                            {% if url_name == 'warranty_add' or url_name == 'invoice' %}rotate-180{% endif %}"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+
+            <div id="warranty-submenu"
+                class="submenu mt-1 ml-4 pl-3 border-l border-slate-200 dark:border-slate-700 space-y-1
+                       {% if url_name == 'warranty_add' or url_name == 'invoice' %}{% else %}hidden{% endif %}">
+
+                <a href="{% url 'warranty:warranty_add' %}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                           {% if url_name == 'warranty_add' %}
+                             bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 font-medium
+                           {% else %}
+                             text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800
+                           {% endif %} transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Warranty
+                </a>
+
+                <a href="{% url 'warranty:warranty_list' %}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                        {% if url_name == 'warranty_list' or url_name == 'warranty_delete' %}
+                            bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 font-medium
+                        {% else %}
+                            text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800
+                        {% endif %} transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    All Warranties
+                </a>
+            </div>
+        </div>
+        {% endwith %}
+        {% endwith %}
+
+        <!-- ============ Supplier (collapsible) ============ -->
+        {% with url_name=request.resolver_match.url_name %}
+        <div>
+            <button type="button" data-submenu-toggle="supplier-submenu"
+                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                       {% if url_name == 'supplier_list' or url_name == 'supplier_add' or url_name == 'supplier_edit' or url_name == 'supplier_delete' %}
+                         bg-indigo-600 text-white
+                       {% else %}
+                         text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                         dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white
+                       {% endif %} transition">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                </svg>
+                <span class="flex-1 text-left">Supplier</span>
+                <svg class="w-4 h-4 submenu-chevron transition-transform duration-200
+                            {% if url_name == 'supplier_list' or url_name == 'supplier_add' or url_name == 'supplier_edit' or url_name == 'supplier_delete' %}rotate-180{% endif %}"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+
+            <div id="supplier-submenu"
+                class="submenu mt-1 ml-4 pl-3 border-l border-slate-200 dark:border-slate-700 space-y-1
+                       {% if url_name == 'supplier_list' or url_name == 'supplier_add' or url_name == 'supplier_edit' or url_name == 'supplier_delete' %}{% else %}hidden{% endif %}">
+
+                <a href="{% url 'warranty:supplier_list' %}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                           {% if url_name == 'supplier_list' or url_name == 'supplier_edit' or url_name == 'supplier_delete' %}
+                             bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 font-medium
+                           {% else %}
+                             text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800
+                           {% endif %} transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                    </svg>
+                    All Suppliers
+                </a>
+
+                <a href="{% url 'warranty:supplier_add' %}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                           {% if url_name == 'supplier_add' %}
+                             bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 font-medium
+                           {% else %}
+                             text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800
+                           {% endif %} transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Supplier
+                </a>
+            </div>
+        </div>
+        {% endwith %}
+
+                <!-- ============ Dispatch (collapsible) ============ -->
+                <!-- ============ Dispatch (collapsible) ============ -->
+        {% with url_name=request.resolver_match.url_name %}
+        <div>
+            <button type="button" data-submenu-toggle="dispatch-submenu"
+                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                      {% if url_name == 'dispatch_list' or url_name == 'dispatch_create' or url_name == 'dispatch_courier' or url_name == 'courier_list' or url_name == 'courier_add' or url_name == 'courier_edit' %}
+                         bg-indigo-600 text-white
+                       {% else %}
+                         text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                         dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white
+                       {% endif %} transition">
+                <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
+                </svg>
+                <span class="flex-1 text-left">Dispatch</span>
+                <svg class="w-4 h-4 submenu-chevron transition-transform duration-200
+                            {% if url_name == 'dispatch_list' or url_name == 'dispatch_create' or url_name == 'dispatch_courier' or url_name == 'courier_list' or url_name == 'courier_add' or url_name == 'courier_edit' %}rotate-180{% endif %}"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+
+                        <div id="dispatch-submenu"
+                class="submenu mt-1 ml-4 pl-3 border-l border-slate-200 dark:border-slate-700 space-y-1
+                       {% if url_name == 'dispatch_list' or url_name == 'dispatch_create' or url_name == 'approved_warranty_list' or url_name == 'courier_list' or url_name == 'courier_add' or url_name == 'courier_edit' %}{% else %}hidden{% endif %}">
+
+                
+
+                <a href="{% url 'warranty:approved_warranty_list' %}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                           {% if url_name == 'approved_warranty_list' %}
+                             bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 font-medium
+                           {% else %}
+                             text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800
+                           {% endif %} transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+                    </svg>
+                    Ready to Dispatch
+                </a>
+
+                
+
+                <a href="{% url 'warranty:dispatch_create' %}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                           {% if url_name == 'dispatch_create' %}
+                             bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 font-medium
+                           {% else %}
+                             text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800
+                           {% endif %} transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Create Dispatch
+                </a>
+
+                <a href="{% url 'warranty:dispatch_list' %}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                           {% if url_name == 'dispatch_list' or url_name == 'dispatch_detail' or url_name == 'dispatch_challan' %}
+                             bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 font-medium
+                           {% else %}
+                             text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800
+                           {% endif %} transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    All Dispatches
+                </a>
+
+                <a href="{% url 'warranty:courier_list' %}"
+                    class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
+                           {% if url_name == 'courier_list' or url_name == 'courier_add' or url_name == 'courier_edit' %}
+                             bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 font-medium
+                           {% else %}
+                             text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800
+                           {% endif %} transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
+                    </svg>
+                    Courier
+                </a>
+            </div>
+        </div>
+        {% endwith %}
+
+        <!-- REPORTS label -->
+        <div class="pt-4 pb-1 px-3">
+            <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Reports</p>
+        </div>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                           text-slate-400 dark:text-slate-500 cursor-not-allowed" title="Coming in Phase 11">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span>Analytics</span>
+            <span class="ml-auto text-[10px] bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 px-1.5 py-0.5 rounded">Soon</span>
+        </a>
+                <!-- Settings -->
+        <div class="pt-4 pb-1 px-3">
+            <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">System</p>
+        </div>
+
+        <a href="{% url 'warranty:settings' %}"
+            class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                   {% if request.resolver_match.url_name == 'settings' %}
+                     bg-indigo-600 text-white
+                   {% else %}
+                     text-slate-600 hover:bg-slate-100 hover:text-slate-900
+                     dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white
+                   {% endif %} transition">
+            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Settings</span>
+        </a>
+    </nav>
+    
+
+    <!-- Footer user info -->
+    <div class="border-t border-slate-200 dark:border-slate-800 p-3 flex-shrink-0">
+        <div class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <div class="w-9 h-9 bg-indigo-600 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                {{ user.username|slice:":1"|upper }}
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-slate-800 dark:text-white truncate">{{ user.username }}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+                    {% if user.is_superuser %}Administrator{% else %}Staff{% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+

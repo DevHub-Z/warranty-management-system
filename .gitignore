@@ -1,0 +1,30 @@
+
+# Python
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+staticfiles/
+media/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Database migration export
+sqlite_export.json
+
+# IDE and editor
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

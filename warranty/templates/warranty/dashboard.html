@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 space-y-6">
+
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Dashboard</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Welcome back, {{ user.username }} — here's your overview.
+            </p>
+        </div>
+        <a href="{% url 'warranty:warranty_add' %}"
+           class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Warranty
+        </a>
+    </div>
+
+    <!-- ============ STAT CARDS ============ -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Total Warranties -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Total Warranties</p>
+                    <p class="text-3xl font-bold text-slate-800 dark:text-white mt-2">
+                        {{ total_warranties }}
+                    </p>
+                </div>
+                <div class="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'warranty:warranty_list' %}"
+               class="mt-4 inline-flex items-center text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                View all →
+            </a>
+        </div>
+
+        <!-- Active -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Active</p>
+                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">
+                        {{ active_warranties }}
+                    </p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'warranty:warranty_list' %}?status=active"
+               class="mt-4 inline-flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
+                View active →
+            </a>
+        </div>
+
+        <!-- Expiring Soon -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Expiring Soon</p>
+                    <p class="text-3xl font-bold text-amber-600 dark:text-amber-400 mt-2">
+                        {{ expiring_warranties }}
+                    </p>
+                </div>
+                <div class="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+            <p class="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                Within next 30 days
+            </p>
+        </div>
+
+        <!-- Expired -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Expired</p>
+                    <p class="text-3xl font-bold text-rose-600 dark:text-rose-400 mt-2">
+                        {{ expired_warranties }}
+                    </p>
+                </div>
+                <div class="w-12 h-12 bg-rose-100 dark:bg-rose-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'warranty:warranty_list' %}?status=expired"
+               class="mt-4 inline-flex items-center text-xs font-medium text-rose-600 dark:text-rose-400 hover:underline">
+                View expired →
+            </a>
+        </div>
+    </div>
+
+    <!-- ============ 2-COLUMN SECTION ============ -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Recent Warranties -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Recent Warranties</h2>
+                <a href="{% url 'warranty:warranty_list' %}"
+                   class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                    View all
+                </a>
+            </div>
+
+            {% if recent_warranties %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800">
+                        <tr>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Invoice</th>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Product</th>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Customer</th>
+                            <th class="text-right px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        {% for w in recent_warranties %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <td class="px-5 py-3">
+                                <a href="{% url 'warranty:invoice' w.pk %}"
+                                   class="font-mono text-xs text-indigo-600 dark:text-indigo-400 hover:underline">
+                                    {{ w.invoice_number }}
+                                </a>
+                            </td>
+                            <td class="px-5 py-3 text-slate-700 dark:text-slate-300 text-sm">
+                                {{ w.product_name|truncatechars:25 }}
+                            </td>
+                            <td class="px-5 py-3 text-slate-700 dark:text-slate-300 text-sm">
+                                {{ w.customer_name|truncatechars:20 }}
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                {% if w.status == 'active' %}
+                                <span class="px-2 py-0.5 text-xs bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Active</span>
+                                {% elif w.status == 'expired' %}
+                                <span class="px-2 py-0.5 text-xs bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 rounded">Expired</span>
+                                {% else %}
+                                <span class="px-2 py-0.5 text-xs bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300 rounded">Claimed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-10 px-5">
+                <p class="text-sm text-slate-500 dark:text-slate-400">No warranties yet.</p>
+                <a href="{% url 'warranty:warranty_add' %}"
+                   class="inline-block mt-3 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                    + Add your first warranty
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Expiring Soon List -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Expiring Soon</h2>
+                <span class="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 rounded">
+                    {{ expiring_warranties }} total
+                </span>
+            </div>
+
+            {% if expiring_list %}
+            <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+                {% for w in expiring_list %}
+                <li class="px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <a href="{% url 'warranty:invoice' w.pk %}"
+                               class="font-medium text-sm text-slate-800 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 truncate block">
+                                {{ w.product_name }}
+                            </a>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                {{ w.customer_name }} · {{ w.customer_phone }}
+                            </p>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            <p class="text-xs font-medium text-amber-600 dark:text-amber-400">
+                                {{ w.expiry_date|date:"d M" }}
+                            </p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                {{ w.days_remaining }}d left
+                            </p>
+                        </div>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <div class="text-center py-10 px-5">
+                <svg class="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p class="text-sm text-slate-500 dark:text-slate-400">No warranties expiring soon.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ============ QUICK INFO ============ -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    </svg>
+                </div>
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Active Suppliers</p>
+                    <p class="text-xl font-bold text-slate-800 dark:text-white">{{ supplier_count }}</p>
+                </div>
+            </div>
+            <a href="{% url 'warranty:supplier_list' %}"
+               class="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                Manage suppliers →
+            </a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

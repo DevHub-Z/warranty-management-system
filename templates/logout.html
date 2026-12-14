@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Logged Out{% endblock %}
+
+{% block auth_content %}
+<div class="min-h-screen flex items-center justify-center bg-slate-100">
+    <div class="bg-white rounded-lg shadow-lg p-8 w-full max-w-md text-center">
+        <h1 class="text-2xl font-bold text-slate-800 mb-4">You have been logged out</h1>
+        <p class="text-slate-600 mb-6">Thanks for using Warranty Management System.</p>
+        <a href="{% url 'login' %}"
+           class="inline-block bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-6 py-2 rounded transition">
+            Login Again
+        </a>
+    </div>
+</div>
+{% endblock %}

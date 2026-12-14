@@ -1,0 +1,678 @@
+{% extends 'base.html' %}
+
+{% block title %}Courier List{% endblock %}
+{% block page_title %}Courier List{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Courier List</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Manage courier companies for dispatch
+            </p>
+        </div>
+        <button type="button" data-courier-add-open
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Courier
+        </button>
+    </div>
+
+    <!-- Search + Filter -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4 mb-4">
+        <form method="get" class="flex flex-col md:flex-row gap-3">
+            <div class="flex-1 relative">
+                <input type="text" name="q" value="{{ query }}"
+                    placeholder="Search by name, phone, email..."
+                    class="w-full pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder-slate-400">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+
+            <select name="status"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                       dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <option value="">All Status</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+            </select>
+
+            <button type="submit"
+                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                Search
+            </button>
+
+            {% if query or status_filter %}
+            <a href="{% url 'warranty:courier_list' %}"
+               class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 text-center
+                      dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex items-center gap-2 mb-4 text-sm">
+        <a href="?{% if query %}q={{ query }}{% endif %}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if not status_filter %}bg-indigo-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            All <span class="ml-1 text-xs opacity-75">({{ counts.all }})</span>
+        </a>
+        <a href="?status=active{% if query %}&q={{ query }}{% endif %}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if status_filter == 'active' %}bg-emerald-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            Active <span class="ml-1 text-xs opacity-75">({{ counts.active }})</span>
+        </a>
+        <a href="?status=inactive{% if query %}&q={{ query }}{% endif %}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if status_filter == 'inactive' %}bg-slate-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            Inactive <span class="ml-1 text-xs opacity-75">({{ counts.inactive }})</span>
+        </a>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {% if page_obj.object_list %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Name</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Phone</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Email</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Address</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Status</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="courier-table-body" class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for c in page_obj %}
+                    <tr id="courier-row-{{ c.pk }}" class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <td class="px-4 py-3">
+                            <p class="font-medium text-slate-800 dark:text-white">{{ c.name }}</p>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ c.phone|default:"—" }}</td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ c.email|default:"—" }}</td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
+                            {{ c.address|default:"—"|truncatechars:60 }}
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if c.is_active %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Active</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300 rounded">Inactive</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <button type="button"
+                                    data-courier-view="{{ c.pk }}"
+                                    title="View"
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition
+                                           dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+                                <button type="button"
+                                    data-courier-edit="{{ c.pk }}"
+                                    title="Edit"
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
+                                           dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                </button>
+                                <button type="button"
+                                    data-courier-delete="{{ c.pk }}"
+                                    data-courier-name="{{ c.name }}"
+                                    title="Delete"
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition
+                                           dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </p>
+            <div class="flex items-center gap-1">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                   class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Prev</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
+                   class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-16">
+            <svg class="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
+            </svg>
+            <p class="text-slate-600 dark:text-slate-400 font-medium">
+                {% if query or status_filter %}No couriers match your filter{% else %}No couriers yet{% endif %}
+            </p>
+            {% if not query and not status_filter %}
+            <button type="button" data-courier-add-open
+                class="inline-block mt-4 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                + Add First Courier
+            </button>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ADD COURIER MODAL -->
+<!-- ============================================================ -->
+<div id="courier-add-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Add Courier</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Register a new courier company</p>
+            </div>
+            <button type="button" data-courier-add-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="courier-add-form" class="space-y-3">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Name <span class="text-rose-500">*</span></label>
+                <input type="text" name="name" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="e.g., Sundarban Courier">
+                <p class="error-name text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Phone</label>
+                <input type="text" name="phone"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="01XXXXXXXXX">
+                <p class="error-phone text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                <input type="email" name="email"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="courier@example.com">
+                <p class="error-email text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                <textarea name="address" rows="2"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="Full address"></textarea>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Tracking URL</label>
+                <input type="url" name="tracking_url"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="https://courier.com/track">
+                <p class="error-tracking_url text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <input type="checkbox" name="is_active" id="add-is_active" checked
+                    class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500">
+                <label for="add-is_active" class="text-sm text-slate-700 dark:text-slate-300">Active</label>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" data-courier-add-close
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit"
+                    class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                    Save
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- EDIT COURIER MODAL -->
+<!-- ============================================================ -->
+<div id="courier-edit-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Edit Courier</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Update courier info</p>
+            </div>
+            <button type="button" data-courier-edit-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="courier-edit-form" class="space-y-3">
+            <input type="hidden" name="id" id="edit-id">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Name <span class="text-rose-500">*</span></label>
+                <input type="text" name="name" id="edit-name" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <p class="error-name text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Phone</label>
+                <input type="text" name="phone" id="edit-phone"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <p class="error-phone text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                <input type="email" name="email" id="edit-email"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <p class="error-email text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                <textarea name="address" id="edit-address" rows="2"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"></textarea>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Tracking URL</label>
+                <input type="url" name="tracking_url" id="edit-tracking_url"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <p class="error-tracking_url text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+            <div class="flex items-center gap-2">
+                <input type="checkbox" name="is_active" id="edit-is_active"
+                    class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500">
+                <label for="edit-is_active" class="text-sm text-slate-700 dark:text-slate-300">Active</label>
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" data-courier-edit-close
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit"
+                    class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                    Update
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- VIEW COURIER MODAL -->
+<!-- ============================================================ -->
+<div id="courier-view-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Courier Details</h3>
+            </div>
+            <button type="button" data-courier-view-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <dl id="view-courier-content" class="space-y-2 text-sm"></dl>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- DELETE CONFIRM MODAL -->
+<!-- ============================================================ -->
+<div id="courier-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
+        <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Delete Courier?</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+            Are you sure you want to delete <strong id="delete-courier-name">—</strong>?
+            <br><span class="text-xs text-rose-600 dark:text-rose-400">This action cannot be undone.</span>
+        </p>
+        <div class="flex items-center justify-center gap-3">
+            <button type="button" data-courier-delete-cancel
+                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                Cancel
+            </button>
+            <button type="button" id="confirm-delete-btn"
+                class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+                Yes, Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TOAST CONTAINER -->
+<!-- ============================================================ -->
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    // ============ TOAST ============
+    function showToast(message, type) {
+        type = type || 'success';
+        const colors = {
+            success: 'bg-emerald-600 text-white',
+            error: 'bg-rose-600 text-white',
+            info: 'bg-indigo-600 text-white',
+            warning: 'bg-amber-600 text-white',
+        };
+        const toast = document.createElement('div');
+        toast.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm transition transform translate-x-0 ' + (colors[type] || colors.success);
+        toast.textContent = message;
+        document.getElementById('toast-container').appendChild(toast);
+
+        setTimeout(function () {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(100%)';
+            setTimeout(function () { toast.remove(); }, 300);
+        }, 3000);
+    }
+
+    // ============ CSRF ============
+    function getCsrfToken() {
+        const match = document.cookie.match(/csrftoken=([^;]+)/);
+        return match ? match[1] : '';
+    }
+
+    // ============ AJAX helper ============
+    async function postJSON(url, data) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: data,
+        });
+        return response.json();
+    }
+
+    async function getJSON(url) {
+        const response = await fetch(url, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        return response.json();
+    }
+
+    // ============ ADD MODAL ============
+    const addModal = document.getElementById('courier-add-modal');
+    const addForm = document.getElementById('courier-add-form');
+
+    document.querySelectorAll('[data-courier-add-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            addForm.reset();
+            document.getElementById('add-is_active').checked = true;
+            clearErrors(addForm);
+            addModal.classList.remove('hidden');
+        });
+    });
+    document.querySelectorAll('[data-courier-add-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () { addModal.classList.add('hidden'); });
+    });
+
+    addForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        clearErrors(addForm);
+        const formData = new FormData(addForm);
+        formData.set('is_active', addForm.querySelector('[name="is_active"]').checked ? 'on' : '');
+
+        try {
+            const data = await postJSON('{% url "warranty:courier_add" %}', formData);
+            if (data.success) {
+                addModal.classList.add('hidden');
+                showToast(data.message, 'success');
+                setTimeout(function () { window.location.reload(); }, 700);
+            } else {
+                showErrors(addForm, data.errors || {});
+                showToast('Please fix the errors.', 'error');
+            }
+        } catch (err) {
+            showToast('Something went wrong.', 'error');
+        }
+    });
+
+    // ============ EDIT MODAL ============
+    const editModal = document.getElementById('courier-edit-modal');
+    const editForm = document.getElementById('courier-edit-form');
+
+    document.querySelectorAll('[data-courier-edit]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const pk = btn.getAttribute('data-courier-edit');
+            clearErrors(editForm);
+            try {
+                const data = await getJSON('/courier/' + pk + '/edit/');
+                if (data.success) {
+                    const c = data.courier;
+                    editForm.querySelector('[name="id"]').value = c.id;
+                    editForm.querySelector('[name="name"]').value = c.name || '';
+                    editForm.querySelector('[name="phone"]').value = c.phone || '';
+                    editForm.querySelector('[name="email"]').value = c.email || '';
+                    editForm.querySelector('[name="address"]').value = c.address || '';
+                    editForm.querySelector('[name="tracking_url"]').value = c.tracking_url || '';
+                    editForm.querySelector('[name="is_active"]').checked = !!c.is_active;
+                    editModal.classList.remove('hidden');
+                }
+            } catch (err) {
+                showToast('Failed to load courier.', 'error');
+            }
+        });
+    });
+    document.querySelectorAll('[data-courier-edit-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () { editModal.classList.add('hidden'); });
+    });
+
+    editForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        clearErrors(editForm);
+        const id = editForm.querySelector('[name="id"]').value;
+        const formData = new FormData(editForm);
+        formData.set('is_active', editForm.querySelector('[name="is_active"]').checked ? 'on' : '');
+
+        try {
+            const data = await postJSON('/courier/' + id + '/edit/', formData);
+            if (data.success) {
+                editModal.classList.add('hidden');
+                showToast(data.message, 'success');
+                setTimeout(function () { window.location.reload(); }, 700);
+            } else {
+                showErrors(editForm, data.errors || {});
+                showToast('Please fix the errors.', 'error');
+            }
+        } catch (err) {
+            showToast('Something went wrong.', 'error');
+        }
+    });
+
+    // ============ VIEW MODAL ============
+    const viewModal = document.getElementById('courier-view-modal');
+
+    document.querySelectorAll('[data-courier-view]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const pk = btn.getAttribute('data-courier-view');
+            try {
+                const data = await getJSON('/courier/' + pk + '/view/');
+                if (data.success) {
+                    const c = data.courier;
+                    const statusBadge = c.is_active
+                        ? '<span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 rounded">Active</span>'
+                        : '<span class="px-2 py-0.5 text-xs font-medium bg-slate-200 text-slate-800 rounded">Inactive</span>';
+                    document.getElementById('view-courier-content').innerHTML = `
+                        <div class="flex justify-between py-2 border-b border-slate-200 dark:border-slate-700">
+                            <dt class="text-slate-500 dark:text-slate-400">Name</dt>
+                            <dd class="font-medium text-slate-800 dark:text-white">${escapeHtml(c.name || '—')}</dd>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-slate-200 dark:border-slate-700">
+                            <dt class="text-slate-500 dark:text-slate-400">Phone</dt>
+                            <dd class="text-slate-800 dark:text-white">${escapeHtml(c.phone || '—')}</dd>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-slate-200 dark:border-slate-700">
+                            <dt class="text-slate-500 dark:text-slate-400">Email</dt>
+                            <dd class="text-slate-800 dark:text-white">${escapeHtml(c.email || '—')}</dd>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-slate-200 dark:border-slate-700">
+                            <dt class="text-slate-500 dark:text-slate-400">Address</dt>
+                            <dd class="text-slate-800 dark:text-white text-right">${escapeHtml(c.address || '—')}</dd>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-slate-200 dark:border-slate-700">
+                            <dt class="text-slate-500 dark:text-slate-400">Tracking URL</dt>
+                            <dd class="text-slate-800 dark:text-white">${c.tracking_url ? '<a href="' + escapeHtml(c.tracking_url) + '" target="_blank" class="text-indigo-600 hover:underline">Open</a>' : '—'}</dd>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-slate-200 dark:border-slate-700">
+                            <dt class="text-slate-500 dark:text-slate-400">Status</dt>
+                            <dd>${statusBadge}</dd>
+                        </div>
+                        <div class="flex justify-between py-2">
+                            <dt class="text-slate-500 dark:text-slate-400">Created</dt>
+                            <dd class="text-slate-800 dark:text-white text-xs">${escapeHtml(c.created_at)}</dd>
+                        </div>
+                    `;
+                    viewModal.classList.remove('hidden');
+                }
+            } catch (err) {
+                showToast('Failed to load courier.', 'error');
+            }
+        });
+    });
+    document.querySelectorAll('[data-courier-view-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () { viewModal.classList.add('hidden'); });
+    });
+
+    // ============ DELETE MODAL ============
+    const deleteModal = document.getElementById('courier-delete-modal');
+    let deletePk = null;
+
+    document.querySelectorAll('[data-courier-delete]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            deletePk = btn.getAttribute('data-courier-delete');
+            const name = btn.getAttribute('data-courier-name');
+            document.getElementById('delete-courier-name').textContent = name;
+            deleteModal.classList.remove('hidden');
+        });
+    });
+
+    document.querySelectorAll('[data-courier-delete-cancel]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            deleteModal.classList.add('hidden');
+            deletePk = null;
+        });
+    });
+
+    document.getElementById('confirm-delete-btn').addEventListener('click', async function () {
+        if (!deletePk) return;
+        try {
+            const data = await postJSON('/courier/' + deletePk + '/delete/', new FormData());
+            if (data.success) {
+                deleteModal.classList.add('hidden');
+                showToast(data.message, 'success');
+                setTimeout(function () { window.location.reload(); }, 700);
+            } else {
+                showToast('Delete failed.', 'error');
+            }
+        } catch (err) {
+            showToast('Something went wrong.', 'error');
+        }
+    });
+
+    // ============ HELPERS ============
+    function clearErrors(form) {
+        form.querySelectorAll('.error-name, .error-phone, .error-email, .error-tracking_url').forEach(function (el) {
+            el.textContent = '';
+            el.classList.add('hidden');
+        });
+    }
+
+    function showErrors(form, errors) {
+        Object.keys(errors).forEach(function (field) {
+            const errorEl = form.querySelector('.error-' + field);
+            if (errorEl) {
+                errorEl.textContent = errors[field].join(' ');
+                errorEl.classList.remove('hidden');
+            }
+        });
+    }
+
+    function escapeHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+})();
+</script>
+{% endblock %}

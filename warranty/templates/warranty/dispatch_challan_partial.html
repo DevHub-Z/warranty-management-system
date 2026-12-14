@@ -1,0 +1,135 @@
+{% load static %}
+<!-- ============================================================ -->
+<!-- INVOICE PAPER (partial — used inside modal and print page) -->
+<!-- ============================================================ -->
+<div class="bg-white border border-slate-300 rounded-lg p-8 text-slate-900">
+
+    <!-- ===== TOP: SHOP DETAILS (CENTER, logo + name) ===== -->
+    <div class="text-center pb-4 border-b-2 border-slate-800">
+        <div class="flex items-center justify-center gap-3 mb-1">
+            {% if shop.logo %}
+                <img src="{{ shop.logo.url }}" alt="logo" class="h-14 w-14 object-contain">
+            {% endif %}
+            <h1 class="text-2xl font-bold text-slate-900">{{ shop.name }}</h1>
+        </div>
+        {% if shop.address %}
+            <p class="text-xs text-slate-600 whitespace-pre-line">{{ shop.address }}</p>
+        {% endif %}
+        <p class="text-xs text-slate-600 mt-1">
+            {% if shop.phone %}Phone: {{ shop.phone }}{% endif %}
+            {% if shop.phone and shop.email %} &nbsp;|&nbsp; {% endif %}
+            {% if shop.email %}Email: {{ shop.email }}{% endif %}
+        </p>
+    </div>
+
+    <!-- ===== COURIER + DISPATCH INFO (2 columns) ===== -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 py-4 text-xs border-b border-slate-300">
+        <div>
+            <p class="text-slate-500 uppercase text-[10px] tracking-wider mb-1 font-semibold">Courier</p>
+            <p class="font-bold text-sm text-slate-900">{{ dispatch.courier_name }}</p>
+            {% if courier.address %}
+                <p class="text-slate-600 whitespace-pre-line">{{ courier.address }}</p>
+            {% endif %}
+            {% if courier.phone %}
+                <p class="text-slate-600">Phone: {{ courier.phone }}</p>
+            {% endif %}
+            {% if dispatch.tracking_number %}
+                <p class="text-slate-600 font-mono">Tracking: {{ dispatch.tracking_number }}</p>
+            {% endif %}
+        </div>
+        <div class="md:text-right">
+            <p class="text-slate-500 uppercase text-[10px] tracking-wider mb-1 font-semibold">Dispatch Info</p>
+            <p class="text-slate-600">Dispatch No:</p>
+            <p class="font-mono font-bold text-sm text-slate-900">{{ dispatch.dispatch_number }}</p>
+            <p class="text-slate-600 mt-1">Dispatch Date:</p>
+            <p class="font-semibold text-sm text-slate-900">{{ dispatch.dispatch_date|date:"d M Y" }}</p>
+        </div>
+    </div>
+
+    <!-- ===== SUPPLIER-WISE PRODUCT TABLES ===== -->
+    {% if groups %}
+        {% for g in groups %}
+        <div class="mt-6">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-base font-bold text-slate-900">
+                    {{ forloop.counter }}. {{ g.supplier.name|default:"Unknown Supplier" }}
+                </h2>
+                {% if g.supplier.phone %}
+                <p class="text-xs text-slate-500">Phone: {{ g.supplier.phone }}</p>
+                {% endif %}
+            </div>
+            {% if g.supplier and g.supplier.address %}
+            <p class="text-xs text-slate-500 mb-2 whitespace-pre-line">{{ g.supplier.address }}</p>
+            {% endif %}
+
+            <table class="w-full text-sm border border-slate-300">
+                <thead class="bg-slate-100">
+                    <tr class="text-left text-xs uppercase text-slate-700">
+                        <th class="px-3 py-2 border border-slate-300 w-10">#</th>
+                        <th class="px-3 py-2 border border-slate-300">Invoice</th>
+                        <th class="px-3 py-2 border border-slate-300">Product / Serial</th>
+                        <th class="px-3 py-2 border border-slate-300">Customer</th>
+                        <th class="px-3 py-2 border border-slate-300 text-right w-16">Qty</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in g.items %}
+                    <tr class="text-xs">
+                        <td class="px-3 py-2 border border-slate-300 text-center">{{ forloop.counter }}</td>
+                        <td class="px-3 py-2 border border-slate-300 font-mono">
+                            {{ item.warranty.invoice_number }}
+                        </td>
+                        <td class="px-3 py-2 border border-slate-300">
+                            <p class="font-medium text-slate-800">{{ item.warranty.product_name }}</p>
+                            <p class="text-[11px] text-slate-500 font-mono">SN: {{ item.warranty.serial_number }}</p>
+                            {% if item.old_serial_number and item.old_serial_number != item.warranty.serial_number %}
+                            <p class="text-[11px] text-slate-500 font-mono">Old SN: {{ item.old_serial_number }}</p>
+                            {% endif %}
+                        </td>
+                        <td class="px-3 py-2 border border-slate-300">
+                            <p>{{ item.warranty.customer_name }}</p>
+                            <p class="text-[11px] text-slate-500">{{ item.warranty.customer_phone }}</p>
+                        </td>
+                        <td class="px-3 py-2 border border-slate-300 text-right font-semibold">
+                            {{ item.warranty.quantity }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="bg-slate-50 font-semibold text-sm">
+                        <td colspan="4" class="px-3 py-2 border border-slate-300 text-right">
+                            Total Quantity ({{ g.supplier.name|default:"Supplier" }})
+                        </td>
+                        <td class="px-3 py-2 border border-slate-300 text-right">{{ g.total_qty }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% endfor %}
+
+        <div class="mt-4 text-right text-sm font-bold text-slate-900">
+            Grand Total Quantity: {{ dispatch.total_qty }}
+        </div>
+    {% else %}
+        <p class="text-center text-slate-500 py-10">No items in this dispatch.</p>
+    {% endif %}
+
+    <!-- ===== SIGNATURES ===== -->
+    <div class="flex justify-between mt-16 text-xs">
+        <div class="text-center">
+            <div class="border-t border-slate-400 w-44 pt-1">Prepared by</div>
+        </div>
+        <div class="text-center">
+            <div class="border-t border-slate-400 w-44 pt-1">Supplier Signature</div>
+        </div>
+        <div class="text-center">
+            <div class="border-t border-slate-400 w-44 pt-1">Received by</div>
+        </div>
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <div class="mt-8 pt-3 border-t border-slate-300 text-center text-[10px] text-slate-500">
+        {{ shop.footer_note }}
+    </div>
+</div>

@@ -1,0 +1,173 @@
+{% extends 'base.html' %}
+
+{% block title %}Dispatch Detail{% endblock %}
+{% block page_title %}Dispatch Detail{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-5xl mx-auto">
+
+    <!-- Top bar -->
+    <div class="flex items-center justify-between mb-4">
+        <div>
+            <h1 class="text-xl font-bold text-slate-800 dark:text-white">Dispatch Detail</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {{ dispatch.dispatch_number }}
+            </p>
+        </div>
+        <a href="{% url 'warranty:dispatch_list' %}"
+           class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                  dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+            ← Back
+        </a>
+    </div>
+
+    <!-- Paper -->
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-8 text-slate-900 dark:text-slate-100">
+
+        <!-- ===== TOP: SHOP (left) + DISPATCH INFO (right) ===== -->
+        <div class="flex flex-col md:flex-row md:items-start md:justify-between gap-4 pb-4 border-b-2 border-slate-800 dark:border-slate-600">
+
+            <!-- LEFT: Shop details -->
+            <div class="flex items-start gap-3">
+                {% if shop.logo %}
+                    <img src="{{ shop.logo.url }}" alt="logo"
+                         class="h-16 w-16 rounded-full object-cover border border-slate-200 dark:border-slate-700 flex-shrink-0">
+                {% else %}
+                    <div class="h-16 w-16 rounded-full bg-indigo-600 text-white flex items-center justify-center text-2xl font-bold flex-shrink-0">
+                        {{ shop.name|slice:":1"|upper }}
+                    </div>
+                {% endif %}
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 dark:text-white">{{ shop.name }}</h1>
+                    {% if shop.address %}
+                        <p class="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-line">{{ shop.address }}</p>
+                    {% endif %}
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                        {% if shop.phone %}Phone: {{ shop.phone }}{% endif %}
+                        {% if shop.phone and shop.email %} &nbsp;|&nbsp; {% endif %}
+                        {% if shop.email %}Email: {{ shop.email }}{% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <!-- RIGHT: Dispatch info -->
+            <div class="md:text-right text-xs">
+                <p class="text-slate-500 uppercase text-[10px] tracking-wider font-semibold mb-1">Dispatch Info</p>
+                <p class="font-mono font-bold text-sm text-slate-900 dark:text-white">{{ dispatch.dispatch_number }}</p>
+                <p class="text-slate-600 dark:text-slate-400 mt-1">Date: <span class="font-semibold text-slate-900 dark:text-white">{{ dispatch.dispatch_date|date:"d M Y" }}</span></p>
+                <p class="text-slate-600 dark:text-slate-400 mt-0.5">Status:
+                    <span class="font-semibold
+                        {% if dispatch.status == 'pending' %}text-amber-600 dark:text-amber-400
+                        {% elif dispatch.status == 'in_courier' %}text-blue-600 dark:text-blue-400
+                        {% else %}text-teal-600 dark:text-teal-400{% endif %}">
+                        {{ dispatch.get_status_display }}
+                    </span>
+                </p>
+            </div>
+        </div>
+
+        <!-- ===== COURIER INFO (small row) ===== -->
+        <div class="py-3 text-xs border-b border-slate-300 dark:border-slate-700 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span class="text-slate-500 uppercase text-[10px] tracking-wider font-semibold">Courier:</span>
+            <span class="font-semibold text-slate-900 dark:text-white">{{ dispatch.courier_name }}</span>
+            {% if courier.address %}
+                <span class="text-slate-600 dark:text-slate-400">{{ courier.address|truncatechars:60 }}</span>
+            {% endif %}
+            {% if courier.phone %}
+                <span class="text-slate-600 dark:text-slate-400">Phone: {{ courier.phone }}</span>
+            {% endif %}
+            {% if dispatch.tracking_number %}
+                <span class="text-slate-600 dark:text-slate-400 font-mono">Tracking: {{ dispatch.tracking_number }}</span>
+            {% endif %}
+        </div>
+
+        <!-- ===== SUPPLIER-WISE PRODUCT TABLES ===== -->
+        {% if groups %}
+            {% for g in groups %}
+            <div class="mt-6">
+
+                <!-- Supplier info — row wise -->
+                                <!-- Supplier info — name/phone in one line -->
+                <div class="mb-2">
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                        {{ forloop.counter }}. {{ g.supplier.name|default:"Unknown Supplier" }}{% if g.supplier.phone %} / {{ g.supplier.phone }}{% endif %}
+                    </h2>
+                    {% if g.supplier and g.supplier.address %}
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 whitespace-pre-line">
+                        {{ g.supplier.address }}
+                    </p>
+                    {% endif %}
+                </div>
+
+                                <table class="w-full text-sm border border-slate-300 dark:border-slate-700">
+                    <thead class="bg-slate-100 dark:bg-slate-800">
+                        <tr class="text-left text-xs uppercase text-slate-700 dark:text-slate-300">
+                            <th class="px-3 py-2 border border-slate-300 dark:border-slate-700 w-10">#</th>
+                            <th class="px-3 py-2 border border-slate-300 dark:border-slate-700">Invoice</th>
+                            <th class="px-3 py-2 border border-slate-300 dark:border-slate-700">Product / Serial</th>
+                            <th class="px-3 py-2 border border-slate-300 dark:border-slate-700">Problem</th>
+                            <th class="px-3 py-2 border border-slate-300 dark:border-slate-700">Customer</th>
+                            <th class="px-3 py-2 border border-slate-300 dark:border-slate-700 text-right w-16">Qty</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in g.items %}
+                        <tr class="text-xs">
+                            <td class="px-3 py-2 border border-slate-300 dark:border-slate-700 text-center">{{ forloop.counter }}</td>
+                            <td class="px-3 py-2 border border-slate-300 dark:border-slate-700 font-mono">
+                                {{ item.warranty.invoice_number }}
+                            </td>
+                            <td class="px-3 py-2 border border-slate-300 dark:border-slate-700">
+                                <p class="font-medium text-slate-800 dark:text-white">{{ item.warranty.product_name }}</p>
+                                <p class="text-[11px] text-slate-500 font-mono">SN: {{ item.warranty.serial_number }}</p>
+                                {% if item.old_serial_number and item.old_serial_number != item.warranty.serial_number %}
+                                <p class="text-[11px] text-slate-500 font-mono">Old SN: {{ item.old_serial_number }}</p>
+                                {% endif %}
+                            </td>
+                            <td class="px-3 py-2 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
+                                {{ item.warranty.problem_description|default:"—"|truncatechars:80 }}
+                            </td>
+                            <td class="px-3 py-2 border border-slate-300 dark:border-slate-700">
+                                <p>{{ item.warranty.customer_name }}</p>
+                                <p class="text-[11px] text-slate-500">{{ item.warranty.customer_phone }}</p>
+                            </td>
+                            <td class="px-3 py-2 border border-slate-300 dark:border-slate-700 text-right font-semibold">
+                                {{ item.warranty.quantity }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="bg-slate-50 dark:bg-slate-800 font-semibold text-sm">
+                            <td colspan="5" class="px-3 py-2 border border-slate-300 dark:border-slate-700 text-right">
+                                Total Quantity ({{ g.supplier.name|default:"Supplier" }})
+                            </td>
+                            <td class="px-3 py-2 border border-slate-300 dark:border-slate-700 text-right">{{ g.total_qty }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {% endfor %}
+
+            <div class="mt-4 text-right text-sm font-bold text-slate-900 dark:text-white">
+                Grand Total Quantity: {{ dispatch.total_qty }}
+            </div>
+
+            {% if dispatch.notes %}
+            <div class="mt-6 pt-3 border-t border-slate-300 dark:border-slate-700 text-xs">
+                <span class="text-slate-500 uppercase tracking-wider">Notes:</span>
+                <span class="text-slate-700 dark:text-slate-300">{{ dispatch.notes }}</span>
+            </div>
+            {% endif %}
+
+        {% else %}
+            <p class="text-center text-slate-500 py-10">No items in this dispatch.</p>
+        {% endif %}
+
+        <!-- Footer -->
+        <div class="mt-8 pt-3 border-t border-slate-300 dark:border-slate-700 text-center text-[10px] text-slate-500">
+            {{ shop.footer_note }}
+        </div>
+    </div>
+</div>
+{% endblock %}

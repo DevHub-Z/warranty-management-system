@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit Supplier{% else %}Add Supplier{% endif %}{% endblock %}
+{% block page_title %}{% if is_edit %}Edit Supplier{% else %}Add Supplier{% endif %}{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6 max-w-3xl mx-auto">
+
+    <!-- Header -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-800 dark:text-white">
+            {% if is_edit %}Edit Supplier{% else %}Add New Supplier{% endif %}
+        </h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {% if is_edit %}Update supplier information.{% else %}Register a new supplier in the system.{% endif %}
+        </p>
+    </div>
+
+    <form method="post" class="space-y-5">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="bg-rose-100 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 px-4 py-3 rounded-lg text-sm">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+            {% include 'warranty/_field.html' with field=form.name %}
+            {% include 'warranty/_field.html' with field=form.contact_person %}
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% include 'warranty/_field.html' with field=form.phone %}
+                {% include 'warranty/_field.html' with field=form.email %}
+            </div>
+
+            {% include 'warranty/_field.html' with field=form.address %}
+
+            <!-- is_active as toggle -->
+            <div class="flex items-center gap-3 pt-2">
+                {{ form.is_active }}
+                <label for="{{ form.is_active.id_for_label }}"
+                       class="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Active supplier
+                </label>
+            </div>
+            {% if form.is_active.errors %}
+            <p class="text-xs text-rose-600 dark:text-rose-400">{{ form.is_active.errors.0 }}</p>
+            {% endif %}
+        </div>
+
+        <div class="flex items-center justify-end gap-3">
+            <a href="{% url 'warranty:supplier_list' %}"
+               class="px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                      dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                Cancel
+            </a>
+            <button type="submit"
+                class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                {% if is_edit %}Update Supplier{% else %}Save Supplier{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

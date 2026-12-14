@@ -1,0 +1,70 @@
+{% load tailwind_tags %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Warranty Management System{% endblock %}</title>
+    {% tailwind_css %}
+
+    <style>
+        /* Print: hide everything except the .print-area */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .print-area,
+            .print-area * {
+                visibility: visible;
+            }
+            .print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="h-full bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
+
+    {% if user.is_authenticated %}
+    <div class="h-screen flex overflow-hidden print:block print:h-auto print:overflow-visible">
+
+        <div class="print:hidden">
+            {% include 'include/sidebar.html' %}
+        </div>
+
+        <div class="flex-1 flex flex-col lg:ml-64 min-w-0 print:ml-0 print:block">
+
+            <div class="print:hidden">
+                {% include 'include/topbar.html' %}
+            </div>
+
+            {% if messages %}
+            <div class="px-4 md:px-6 pt-4 print:hidden">
+                {% for message in messages %}
+                <div class="mb-2 px-4 py-2 rounded text-sm
+                    {% if message.tags == 'success' %}bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300
+                    {% elif message.tags == 'error' %}bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300
+                    {% else %}bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200{% endif %}">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <main class="flex-1 overflow-y-auto print:overflow-visible print:block">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    {% else %}
+        {% block auth_content %}{% endblock %}
+    {% endif %}
+
+    <script src="{% static 'js/dashboard.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

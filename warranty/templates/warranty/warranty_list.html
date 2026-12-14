@@ -1,0 +1,541 @@
+{% extends 'base.html' %}
+
+{% block title %}All Warranties{% endblock %}
+{% block page_title %}All Warranties{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">All Warranties</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                {{ counts.all }} warranty{{ counts.all|pluralize }} total
+            </p>
+        </div>
+        <a href="{% url 'warranty:warranty_add' %}"
+           class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Warranty
+        </a>
+    </div>
+
+    <!-- Search + Filter -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4 mb-4">
+        <form method="get" class="flex flex-col md:flex-row gap-3">
+            <div class="flex-1 relative">
+                <input type="text" name="q" value="{{ query }}"
+                    placeholder="Search: invoice, product, serial, model, customer, phone, supplier..."
+                    class="w-full pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder-slate-400">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+
+            <select name="status"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                       dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <option value="">All Status</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+                <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+                <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expired</option>
+                <option value="claimed" {% if status_filter == 'claimed' %}selected{% endif %}>Claimed</option>
+            </select>
+
+            <select name="sort"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                       dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <option value="-created_at" {% if sort == '-created_at' or not sort %}selected{% endif %}>Newest First</option>
+                <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Oldest First</option>
+                <option value="expiry_soon" {% if sort == 'expiry_soon' %}selected{% endif %}>Expiry (Soonest)</option>
+                <option value="expiry_late" {% if sort == 'expiry_late' %}selected{% endif %}>Expiry (Latest)</option>
+                <option value="product_az" {% if sort == 'product_az' %}selected{% endif %}>Product A-Z</option>
+            </select>
+
+            <button type="submit"
+                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                Apply
+            </button>
+
+            {% if query or status_filter %}
+            <a href="{% url 'warranty:warranty_list' %}"
+               class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition
+                      dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 text-center">
+                Clear
+            </a>
+            {% endif %}
+        </form>
+
+        {% if query %}
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+            Showing results for: <strong>{{ query }}</strong> — {{ page_obj.paginator.count }} found
+        </p>
+        {% endif %}
+    </div>
+
+    <!-- Status Tabs -->
+    <div class="flex flex-wrap items-center gap-2 mb-4 text-sm">
+        <a href="?{% if query %}q={{ query }}&{% endif %}sort={{ sort }}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if not status_filter %}bg-indigo-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            All <span class="ml-1 text-xs opacity-75">({{ counts.all }})</span>
+        </a>
+        <a href="?status=pending{% if query %}&q={{ query }}{% endif %}&sort={{ sort }}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if status_filter == 'pending' %}bg-amber-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            Pending <span class="ml-1 text-xs opacity-75">({{ counts.pending }})</span>
+        </a>
+        <a href="?status=approved{% if query %}&q={{ query }}{% endif %}&sort={{ sort }}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if status_filter == 'approved' %}bg-indigo-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            Approved <span class="ml-1 text-xs opacity-75">({{ counts.approved }})</span>
+        </a>
+        <a href="?status=active{% if query %}&q={{ query }}{% endif %}&sort={{ sort }}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if status_filter == 'active' %}bg-emerald-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            Active <span class="ml-1 text-xs opacity-75">({{ counts.active }})</span>
+        </a>
+        <a href="?status=expired{% if query %}&q={{ query }}{% endif %}&sort={{ sort }}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if status_filter == 'expired' %}bg-rose-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            Expired <span class="ml-1 text-xs opacity-75">({{ counts.expired }})</span>
+        </a>
+        <a href="?status=claimed{% if query %}&q={{ query }}{% endif %}&sort={{ sort }}"
+           class="px-3 py-1.5 rounded-lg font-medium transition
+                  {% if status_filter == 'claimed' %}bg-slate-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+            Claimed <span class="ml-1 text-xs opacity-75">({{ counts.claimed }})</span>
+        </a>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {% if page_obj.object_list %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Invoice</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Product</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Customer</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Supplier</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Expiry</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Status</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for w in page_obj %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <td class="px-4 py-3">
+                            <a href="{% url 'warranty:invoice' w.pk %}"
+                               class="font-mono text-xs font-medium text-indigo-600 hover:text-indigo-800 dark:text-indigo-400">
+                                {{ w.invoice_number }}
+                            </a>
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="font-medium text-slate-800 dark:text-white">{{ w.product_name }}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ w.serial_number }}</p>
+                            {% if w.model_number %}
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Model: {{ w.model_number }}</p>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="text-slate-700 dark:text-slate-300">{{ w.customer_name }}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ w.customer_phone }}</p>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300">
+                            {% if w.supplier %}{{ w.supplier.name }}{% else %}<span class="text-slate-400">—</span>{% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="text-slate-700 dark:text-slate-300">{{ w.expiry_date|date:"d M Y" }}</p>
+                            {% if w.status == 'active' and w.days_remaining <= 30 %}
+                            <p class="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                                {{ w.days_remaining }} days left
+                            </p>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if w.status == 'pending' %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded">Pending</span>
+                            {% elif w.status == 'approved' %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300 rounded">Approved</span>
+                            {% elif w.status == 'active' %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Active</span>
+                            {% elif w.status == 'expired' %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 rounded">Expired</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300 rounded">Claimed</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                {% if w.status == 'pending' %}
+                                <button type="button"
+                                    data-approve-open="{{ w.pk }}"
+                                    title="Approve"
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 transition
+                                           dark:bg-amber-900/30 dark:text-amber-300 dark:hover:bg-amber-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </button>
+                                {% endif %}
+
+                                <a href="{% url 'warranty:invoice' w.pk %}"
+                                   title="View Invoice"
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
+                                          dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </a>
+
+                                <button type="button"
+                                    data-delete-open="{{ w.pk }}"
+                                    title="Delete"
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition
+                                           dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </p>
+            <div class="flex items-center gap-1">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
+                   class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Prev</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
+                   class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-16">
+            <svg class="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <p class="text-slate-600 dark:text-slate-400 font-medium">
+                {% if query or status_filter %}No warranties match your filter{% else %}No warranties yet{% endif %}
+            </p>
+            {% if not query and not status_filter %}
+            <a href="{% url 'warranty:warranty_add' %}"
+               class="inline-block mt-4 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                + Add Warranty
+            </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- APPROVE MODALS (per pending warranty) -->
+<!-- ============================================================ -->
+{% for w in page_obj %}
+{% if w.status == 'pending' %}
+<div id="approve-modal-{{ w.pk }}"
+     class="approve-modal hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6">
+
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Approve Warranty</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    {{ w.invoice_number }} — {{ w.product_name }}
+                </p>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'warranty:warranty_approve' w.pk %}" class="approve-form" novalidate>
+            {% csrf_token %}
+
+            <div class="mb-4">
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Select Supplier <span class="text-rose-500">*</span>
+                </label>
+
+                <!-- Hidden real <select> -->
+                <select name="supplier" class="approve-supplier-select" style="position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none;" tabindex="-1" aria-hidden="true">
+                    <option value="">— Select Supplier —</option>
+                    {% for s in all_suppliers %}
+                    <option value="{{ s.pk }}">{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+
+                <!-- Visible searchable input -->
+                <div class="relative supplier-dropdown-wrapper">
+                    <input type="text" autocomplete="off"
+                        placeholder="Search supplier..."
+                        class="supplier-search-input w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                               dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+
+                    <div class="supplier-dropdown-menu hidden absolute z-20 mt-1 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                        <ul class="supplier-options py-1">
+                            {% for s in all_suppliers %}
+                            <li data-value="{{ s.pk }}" data-label="{{ s.name }}"
+                                class="px-3 py-2 text-sm cursor-pointer hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200">
+                                {{ s.name }}
+                                {% if s.phone %}<span class="text-xs text-slate-400"> · {{ s.phone }}</span>{% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        <p class="supplier-empty hidden px-3 py-2 text-sm text-slate-500 text-center">No supplier found.</p>
+                    </div>
+                </div>
+
+                <p class="supplier-selected-text hidden mt-1 text-xs text-emerald-600 dark:text-emerald-400"></p>
+            </div>
+
+            <div class="flex items-center justify-end gap-3">
+                <button type="button" data-approve-close="{{ w.pk }}"
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit" class="approve-next-btn px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                    Approve →
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Confirm modal -->
+<div id="confirm-modal-{{ w.pk }}"
+     class="confirm-modal hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
+        <div class="w-14 h-14 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Confirm Approval</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-1">
+            <strong>{{ w.invoice_number }}</strong>
+        </p>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+            Approve with supplier <strong class="confirm-supplier-name">—</strong>?
+            <br><span class="text-xs">This will make it ready for dispatch.</span>
+        </p>
+        <div class="flex items-center justify-center gap-3">
+            <button type="button" data-confirm-cancel="{{ w.pk }}"
+                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                Cancel
+            </button>
+            <button type="button" data-confirm-yes="{{ w.pk }}"
+                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                Yes, Approve
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<!-- ============================================================ -->
+<!-- DELETE MODALS -->
+<!-- ============================================================ -->
+{% for w in page_obj %}
+<div id="delete-modal-{{ w.pk }}"
+     class="delete-modal hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
+        <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Delete Warranty?</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-1">
+            <strong>{{ w.invoice_number }}</strong>
+        </p>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+            {{ w.product_name }} — {{ w.customer_name }}
+            <br><span class="text-xs text-rose-600 dark:text-rose-400">This action cannot be undone.</span>
+        </p>
+        <form method="post" action="{% url 'warranty:warranty_delete' w.pk %}" class="flex items-center justify-center gap-3">
+            {% csrf_token %}
+            <button type="button" data-delete-close="{{ w.pk }}"
+                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                Cancel
+            </button>
+            <button type="submit"
+                class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+                Yes, Delete
+            </button>
+        </form>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    // ============ APPROVE MODAL OPEN ============
+    document.querySelectorAll('[data-approve-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const pk = btn.getAttribute('data-approve-open');
+            const modal = document.getElementById('approve-modal-' + pk);
+            if (modal) modal.classList.remove('hidden');
+        });
+    });
+
+    // ============ APPROVE MODAL CLOSE ============
+    document.querySelectorAll('[data-approve-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const pk = btn.getAttribute('data-approve-close');
+            const modal = document.getElementById('approve-modal-' + pk);
+            if (modal) modal.classList.add('hidden');
+        });
+    });
+
+    // ============ SEARCHABLE SUPPLIER (per modal) ============
+    document.querySelectorAll('.approve-modal').forEach(function (modal) {
+        const hiddenSelect = modal.querySelector('.approve-supplier-select');
+        const searchInput = modal.querySelector('.supplier-search-input');
+        const dropdownMenu = modal.querySelector('.supplier-dropdown-menu');
+        const optionsUl = modal.querySelector('.supplier-options');
+        const emptyMsg = modal.querySelector('.supplier-empty');
+        const selectedText = modal.querySelector('.supplier-selected-text');
+        const approveForm = modal.querySelector('.approve-form');
+
+        if (!hiddenSelect || !searchInput || !optionsUl) return;
+
+        const allOptions = Array.from(optionsUl.querySelectorAll('li')).map(function (li) {
+            return { value: li.dataset.value, label: li.dataset.label };
+        });
+
+        function renderOptions(filter) {
+            const q = filter.trim().toLowerCase();
+            const filtered = q ? allOptions.filter(o => o.label.toLowerCase().includes(q)) : allOptions;
+            optionsUl.innerHTML = '';
+            if (filtered.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+            emptyMsg.classList.add('hidden');
+
+            filtered.forEach(function (opt) {
+                const li = document.createElement('li');
+                li.dataset.value = opt.value;
+                li.dataset.label = opt.label;
+                li.textContent = opt.label;
+                li.className = 'px-3 py-2 text-sm cursor-pointer hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200';
+                li.addEventListener('click', function () {
+                    hiddenSelect.value = opt.value;
+                    searchInput.value = opt.label;
+                    selectedText.textContent = '✓ Selected: ' + opt.label;
+                    selectedText.classList.remove('hidden');
+                    dropdownMenu.classList.add('hidden');
+                });
+                optionsUl.appendChild(li);
+            });
+        }
+
+        searchInput.addEventListener('focus', function () {
+            dropdownMenu.classList.remove('hidden');
+            renderOptions('');
+        });
+        searchInput.addEventListener('input', function () {
+            dropdownMenu.classList.remove('hidden');
+            renderOptions(searchInput.value);
+        });
+        document.addEventListener('click', function (e) {
+            if (!dropdownMenu.contains(e.target) && e.target !== searchInput) {
+                dropdownMenu.classList.add('hidden');
+            }
+        });
+
+        // Submit → show confirm modal
+        approveForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (!hiddenSelect.value) {
+                alert('Please select a supplier first.');
+                return;
+            }
+            const pk = modal.id.replace('approve-modal-', '');
+            const confirmModal = document.getElementById('confirm-modal-' + pk);
+            if (confirmModal) {
+                confirmModal.querySelector('.confirm-supplier-name').textContent = searchInput.value;
+                confirmModal.classList.remove('hidden');
+            }
+        });
+    });
+
+    // ============ CONFIRM APPROVE ============
+    document.querySelectorAll('[data-confirm-cancel]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const pk = btn.getAttribute('data-confirm-cancel');
+            const modal = document.getElementById('confirm-modal-' + pk);
+            if (modal) modal.classList.add('hidden');
+        });
+    });
+
+    document.querySelectorAll('[data-confirm-yes]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const pk = btn.getAttribute('data-confirm-yes');
+            const approveModal = document.getElementById('approve-modal-' + pk);
+            const approveForm = approveModal.querySelector('.approve-form');
+            // Remove novalidate bypass + real submit
+            approveForm.submit();
+        });
+    });
+
+    // ============ DELETE MODAL OPEN ============
+    document.querySelectorAll('[data-delete-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const pk = btn.getAttribute('data-delete-open');
+            const modal = document.getElementById('delete-modal-' + pk);
+            if (modal) modal.classList.remove('hidden');
+        });
+    });
+
+    // ============ DELETE MODAL CLOSE ============
+    document.querySelectorAll('[data-delete-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const pk = btn.getAttribute('data-delete-close');
+            const modal = document.getElementById('delete-modal-' + pk);
+            if (modal) modal.classList.add('hidden');
+        });
+    });
+})();
+</script>
+{% endblock %}
