@@ -19,79 +19,610 @@
             </div>
             <div>
                 <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Settings</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400">Manage your shop information shown on invoices.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400">Manage your shop information and database</p>
             </div>
         </div>
     </div>
 
-    <!-- Form -->
-    <form method="post" class="space-y-5">
-        {% csrf_token %}
+    <!-- ============ TABS ============ -->
+    <div class="flex items-center gap-2 mb-4 border-b border-slate-200 dark:border-slate-800">
+        <button type="button" data-tab="info"
+            class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition
+                   border-indigo-600 text-indigo-600 dark:text-indigo-400">
+            <svg class="w-4 h-4 inline mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+            Shop Info
+        </button>
+        <button type="button" data-tab="database"
+            class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition
+                   border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
+            <svg class="w-4 h-4 inline mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+            </svg>
+            Database & Backup
+        </button>
+    </div>
 
-        {% if form.non_field_errors %}
-        <div class="bg-rose-100 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 px-4 py-3 rounded-lg text-sm">
-            {{ form.non_field_errors }}
-        </div>
-        {% endif %}
+    <!-- ============ TAB 1: SHOP INFO ============ -->
+    <div id="tab-info" class="tab-content">
+        <form method="post" class="space-y-5">
+            {% csrf_token %}
 
-        <!-- Shop Information -->
-        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
-            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-                <h2 class="text-base font-semibold text-slate-800 dark:text-white flex items-center gap-2">
-                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                    </svg>
-                    Shop Information
-                </h2>
+            {% if form.non_field_errors %}
+            <div class="bg-rose-100 dark:bg-rose-900/30 text-rose-800 dark:text-rose-300 px-4 py-3 rounded-lg text-sm">
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            <!-- Shop Information -->
+            <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                    <h2 class="text-base font-semibold text-slate-800 dark:text-white">Shop Information</h2>
+                </div>
+                <div class="p-5 space-y-4">
+                    {% include 'warranty/_field.html' with field=form.name %}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {% include 'warranty/_field.html' with field=form.phone %}
+                        {% include 'warranty/_field.html' with field=form.email %}
+                    </div>
+                    {% include 'warranty/_field.html' with field=form.address %}
+                </div>
             </div>
 
-            <div class="p-5 space-y-4">
-                {% include 'warranty/_field.html' with field=form.name %}
+            <!-- Invoice Settings -->
+            <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
+                <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                    <h2 class="text-base font-semibold text-slate-800 dark:text-white">Invoice Settings</h2>
+                </div>
+                <div class="p-5 space-y-4">
+                    {% include 'warranty/_field.html' with field=form.footer_note %}
+                </div>
+            </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {% include 'warranty/_field.html' with field=form.phone %}
-                    {% include 'warranty/_field.html' with field=form.email %}
+            <p class="text-xs text-slate-500 dark:text-slate-400 text-center">
+                Last updated: {{ shop.updated_at|date:"d M Y, H:i" }}
+            </p>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <a href="{% url 'warranty:dashboard' %}"
+                   class="px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                          dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </a>
+                <button type="submit"
+                    class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                    Save Settings
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ============ TAB 2: DATABASE & BACKUP ============ -->
+    <div id="tab-database" class="tab-content hidden space-y-5">
+
+        <!-- Stats -->
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Database Stats</h2>
+            </div>
+            <div class="p-5 grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ stats.warranties }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Warranties</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ stats.suppliers }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Suppliers</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ stats.couriers }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Couriers</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ stats.dispatches }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Dispatches</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ stats.dispatch_items }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Dispatch Items</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Backup Download -->
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Backup — Download</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Download full database backup</p>
+            </div>
+            <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+
+                <!-- JSON Backup -->
+                <a href="{% url 'warranty:backup_export_json' %}"
+                   class="flex items-center gap-3 p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition group">
+                    <div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-slate-800 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400">Download JSON</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Full data backup (.json)</p>
+                    </div>
+                </a>
+
+                <!-- CSV Backup -->
+                <a href="{% url 'warranty:backup_export_csv' %}"
+                   class="flex items-center gap-3 p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition group">
+                    <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-slate-800 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">Download CSV</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Multiple CSV in ZIP (.zip)</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Backup — Import -->
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Backup — Import</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Upload backup file to restore data</p>
+            </div>
+            <div class="p-5 space-y-4">
+
+                <!-- JSON Import -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                        Import JSON Backup (.json)
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="file" id="import-json-file" accept=".json"
+                            class="flex-1 text-sm text-slate-500 dark:text-slate-400
+                                   file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium
+                                   file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100
+                                   dark:file:bg-slate-800 dark:file:text-slate-200
+                                   border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5">
+                        <button type="button" id="import-json-btn"
+                            class="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition flex-shrink-0">
+                            Import
+                        </button>
+                    </div>
                 </div>
 
-                {% include 'warranty/_field.html' with field=form.address %}
+                <!-- CSV Import -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                        Import CSV Backup (.zip)
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <input type="file" id="import-csv-file" accept=".zip"
+                            class="flex-1 text-sm text-slate-500 dark:text-slate-400
+                                   file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium
+                                   file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100
+                                   dark:file:bg-slate-800 dark:file:text-slate-200
+                                   border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5">
+                        <button type="button" id="import-csv-btn"
+                            class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition flex-shrink-0">
+                            Import
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-3 text-xs text-amber-800 dark:text-amber-300">
+                    ⚠️ Import will <strong>update or create</strong> records by ID. Existing records with same ID will be overwritten. Take a backup first.
+                </div>
             </div>
         </div>
 
-        <!-- Invoice Settings -->
+        <!-- Database Management -->
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
             <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-                <h2 class="text-base font-semibold text-slate-800 dark:text-white flex items-center gap-2">
-                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    Invoice Settings
-                </h2>
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Database Management</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Clear data or run migrations</p>
             </div>
+            <div class="p-5 space-y-3">
 
-            <div class="p-5 space-y-4">
-                {% include 'warranty/_field.html' with field=form.footer_note %}
+                <!-- Migrate -->
+                <div class="flex items-center justify-between gap-3 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-slate-800 dark:text-white">Run Migrations</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Apply pending database migrations</p>
+                        </div>
+                    </div>
+                    <button type="button" id="migrate-btn"
+                        class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                        Run
+                    </button>
+                </div>
+
+                <!-- Clear Data -->
+                <div class="flex items-center justify-between gap-3 p-4 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-900/10">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-rose-800 dark:text-rose-300">Clear All Data</p>
+                            <p class="text-xs text-rose-600 dark:text-rose-400">Delete all warranties, suppliers, dispatches, couriers</p>
+                        </div>
+                    </div>
+                    <button type="button" id="clear-data-btn"
+                        class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+                        Clear
+                    </button>
+                </div>
             </div>
         </div>
+    </div>
+</div>
 
-        <!-- Last Updated -->
-        <p class="text-xs text-slate-500 dark:text-slate-400 text-center">
-            Last updated: {{ shop.updated_at|date:"d M Y, H:i" }}
+<!-- ============ CLEAR DATA CONFIRMATION MODAL ============ -->
+<!-- ============ CLEAR DATA CONFIRMATION MODAL (Step 1) ============ -->
+<div id="clear-data-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
+        <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Clear All Data?</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+            This will <strong>permanently delete</strong> all warranties, suppliers, dispatches, couriers.<br>
+            <span class="text-xs text-emerald-600 dark:text-emerald-400">Tables will remain. IDs will restart from 1.</span><br>
+            <span class="text-xs text-rose-600 dark:text-rose-400">This action cannot be undone.</span>
         </p>
-
-        <!-- Actions -->
-        <div class="flex items-center justify-end gap-3 pt-2">
-            <a href="{% url 'warranty:dashboard' %}"
-               class="px-5 py-2.5 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
-                      dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+        <div class="flex items-center justify-center gap-3">
+            <button type="button" id="clear-cancel-btn"
+                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
                 Cancel
-            </a>
-            <button type="submit"
-                class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
-                Save Settings
+            </button>
+            <button type="button" id="clear-next-btn"
+                class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+                Continue →
             </button>
         </div>
-    </form>
+    </div>
 </div>
+
+<!-- ============ PASSWORD VERIFY MODAL (Step 2) ============ -->
+<div id="password-verify-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Password Required</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Confirm your identity to proceed</p>
+            </div>
+        </div>
+
+        <form id="password-verify-form" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Enter your password to confirm
+                </label>
+                <input type="password" id="confirm-password" name="password" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="Your login password">
+                <p id="password-error" class="text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+
+            <div class="bg-rose-50 dark:bg-rose-900/20 rounded-lg p-3 text-xs text-rose-800 dark:text-rose-300">
+                ⚠️ This will <strong>permanently delete</strong> all data. This cannot be undone.
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" id="password-cancel-btn"
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit" id="password-confirm-btn"
+                    class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+                    Confirm & Delete
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    // ============ TOAST ============
+    function showToast(message, type) {
+        type = type || 'success';
+        const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white' };
+        const t = document.createElement('div');
+        t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
+        t.textContent = message;
+        document.getElementById('toast-container').appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100%)'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    function getCsrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    // ============ TABS ============
+    const tabs = document.querySelectorAll('.tab-btn');
+    const contents = document.querySelectorAll('.tab-content');
+
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            const target = tab.getAttribute('data-tab');
+            tabs.forEach(function (t) {
+                t.classList.remove('border-indigo-600', 'text-indigo-600', 'dark:text-indigo-400');
+                t.classList.add('border-transparent', 'text-slate-500');
+            });
+            tab.classList.remove('border-transparent', 'text-slate-500');
+            tab.classList.add('border-indigo-600', 'text-indigo-600', 'dark:text-indigo-400');
+
+            contents.forEach(function (c) {
+                c.classList.add('hidden');
+            });
+            const el = document.getElementById('tab-' + target);
+            if (el) el.classList.remove('hidden');
+        });
+    });
+
+    // ============ MIGRATE ============
+    const migrateBtn = document.getElementById('migrate-btn');
+    if (migrateBtn) {
+        migrateBtn.addEventListener('click', async function () {
+            migrateBtn.disabled = true;
+            migrateBtn.textContent = 'Running…';
+            try {
+                const res = await fetch('{% url "warranty:database_migrate" %}', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, 'success');
+                } else {
+                    showToast(data.error || 'Migration failed.', 'error');
+                }
+            } catch (err) {
+                showToast('Something went wrong.', 'error');
+            } finally {
+                migrateBtn.disabled = false;
+                migrateBtn.textContent = 'Run';
+            }
+        });
+    }
+
+    // ============ CLEAR DATA ============
+       // ============ CLEAR DATA (Step 1: Confirm → Step 2: Password) ============
+    const clearModal = document.getElementById('clear-data-modal');
+    const passwordModal = document.getElementById('password-verify-modal');
+    const clearBtn = document.getElementById('clear-data-btn');
+    const clearCancel = document.getElementById('clear-cancel-btn');
+    const clearNext = document.getElementById('clear-next-btn');
+
+    const passwordForm = document.getElementById('password-verify-form');
+    const passwordInput = document.getElementById('confirm-password');
+    const passwordError = document.getElementById('password-error');
+    const passwordCancel = document.getElementById('password-cancel-btn');
+    const passwordConfirm = document.getElementById('password-confirm-btn');
+
+    // Step 1: Open clear data modal
+    if (clearBtn) {
+        clearBtn.addEventListener('click', function () {
+            clearModal.classList.remove('hidden');
+        });
+    }
+
+    // Step 1: Cancel
+    if (clearCancel) {
+        clearCancel.addEventListener('click', function () {
+            clearModal.classList.add('hidden');
+        });
+    }
+
+    // Step 1: Continue → Step 2 (Password modal)
+    if (clearNext) {
+        clearNext.addEventListener('click', function () {
+            clearModal.classList.add('hidden');
+            passwordModal.classList.remove('hidden');
+            passwordInput.value = '';
+            passwordError.classList.add('hidden');
+            setTimeout(function () { passwordInput.focus(); }, 100);
+        });
+    }
+
+    // Step 2: Cancel password modal
+    if (passwordCancel) {
+        passwordCancel.addEventListener('click', function () {
+            passwordModal.classList.add('hidden');
+            passwordInput.value = '';
+            passwordError.classList.add('hidden');
+        });
+    }
+
+    // Step 2: Close on backdrop click
+    passwordModal && passwordModal.addEventListener('click', function (e) {
+        if (e.target === passwordModal) {
+            passwordModal.classList.add('hidden');
+            passwordInput.value = '';
+            passwordError.classList.add('hidden');
+        }
+    });
+
+    // Step 1: Close on backdrop click
+    clearModal && clearModal.addEventListener('click', function (e) {
+        if (e.target === clearModal) clearModal.classList.add('hidden');
+    });
+
+    // Step 2: Submit with password
+    passwordForm && passwordForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+
+        const pw = passwordInput.value.trim();
+        if (!pw) {
+            passwordError.textContent = 'Password is required.';
+            passwordError.classList.remove('hidden');
+            passwordInput.focus();
+            return;
+        }
+
+        passwordError.classList.add('hidden');
+        passwordConfirm.disabled = true;
+        passwordConfirm.textContent = 'Verifying…';
+
+        try {
+            const formData = new FormData();
+            formData.append('password', pw);
+
+            const res = await fetch('{% url "warranty:database_clear" %}', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData,
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                passwordModal.classList.add('hidden');
+                showToast(data.message, 'success');
+                setTimeout(() => window.location.reload(), 1000);
+            } else {
+                passwordError.textContent = data.error || 'Invalid password.';
+                passwordError.classList.remove('hidden');
+                passwordInput.focus();
+            }
+        } catch (err) {
+            passwordError.textContent = 'Something went wrong.';
+            passwordError.classList.remove('hidden');
+        } finally {
+            passwordConfirm.disabled = false;
+            passwordConfirm.textContent = 'Confirm & Delete';
+        }
+    });
+
+    // ESC closes both modals
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            if (!passwordModal.classList.contains('hidden')) {
+                passwordModal.classList.add('hidden');
+                passwordInput.value = '';
+                passwordError.classList.add('hidden');
+            } else if (!clearModal.classList.contains('hidden')) {
+                clearModal.classList.add('hidden');
+            }
+        }
+    });
+
+    // ============ IMPORT JSON ============
+    const importJsonBtn = document.getElementById('import-json-btn');
+    const importJsonFile = document.getElementById('import-json-file');
+
+    if (importJsonBtn) {
+        importJsonBtn.addEventListener('click', async function () {
+            if (!importJsonFile.files || !importJsonFile.files.length) {
+                showToast('Please select a JSON file first.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', importJsonFile.files[0]);
+
+            importJsonBtn.disabled = true;
+            importJsonBtn.textContent = 'Importing…';
+
+            try {
+                const res = await fetch('{% url "warranty:backup_import_json" %}', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData,
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    showToast(data.error || 'Import failed.', 'error');
+                }
+            } catch (err) {
+                showToast('Something went wrong.', 'error');
+            } finally {
+                importJsonBtn.disabled = false;
+                importJsonBtn.textContent = 'Import';
+            }
+        });
+    }
+
+    // ============ IMPORT CSV ============
+    const importCsvBtn = document.getElementById('import-csv-btn');
+    const importCsvFile = document.getElementById('import-csv-file');
+
+    if (importCsvBtn) {
+        importCsvBtn.addEventListener('click', async function () {
+            if (!importCsvFile.files || !importCsvFile.files.length) {
+                showToast('Please select a CSV (ZIP) file first.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', importCsvFile.files[0]);
+
+            importCsvBtn.disabled = true;
+            importCsvBtn.textContent = 'Importing…';
+
+            try {
+                const res = await fetch('{% url "warranty:backup_import_csv" %}', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData,
+                });
+                const data = await res.json();
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 1500);
+                } else {
+                    showToast(data.error || 'Import failed.', 'error');
+                }
+            } catch (err) {
+                showToast('Something went wrong.', 'error');
+            } finally {
+                importCsvBtn.disabled = false;
+                importCsvBtn.textContent = 'Import';
+            }
+        });
+    }
+
+})();
+</script>
 {% endblock %}

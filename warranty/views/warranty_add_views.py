@@ -1,8 +1,10 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+
 from warranty.forms import WarrantyForm
 from warranty.models import Warranty, ShopSettings
+from warranty.views.activity_views import log_activity
 
 
 @login_required
@@ -13,6 +15,16 @@ def warranty_add(request):
             warranty = form.save(commit=False)
             warranty.status = 'pending'
             warranty.save()
+
+            # Log activity
+            log_activity(
+                request.user,
+                'warranty_add',
+                f"Added warranty {warranty.invoice_number} — {warranty.product_name}",
+                'Warranty',
+                warranty.pk,
+            )
+
             messages.success(
                 request,
                 f"Warranty {warranty.invoice_number} created as PENDING. "

@@ -1,0 +1,209 @@
+{% extends 'base.html' %}
+
+{% block title %}Activity Log{% endblock %}
+{% block page_title %}Activity Log{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Activity Log</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                {{ total_logs }} entr{{ total_logs|pluralize:"y,ies" }} total
+            </p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4 mb-4">
+        <form method="get" class="space-y-3">
+
+            <!-- Row 1: Search + User + Action -->
+            <div class="flex flex-col md:flex-row gap-3">
+                <div class="flex-1 relative">
+                    <input type="text" name="q" value="{{ query }}"
+                        placeholder="Search description, username..."
+                        class="w-full pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                               dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder-slate-400">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+
+                <select name="user"
+                    class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                    <option value="">All Users</option>
+                    {% for u in all_users %}
+                    <option value="{{ u.pk }}" {% if user_filter == u.pk|stringformat:"s" %}selected{% endif %}>
+                        {{ u.username }}
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <select name="action"
+                    class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                    <option value="">All Actions</option>
+                    {% for value, label in action_choices %}
+                    <option value="{{ value }}" {% if action_filter == value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Row 2: Date range -->
+            <div class="flex flex-col md:flex-row gap-3 items-center">
+                <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="font-medium">Quick range:</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <a href="?{% if query %}q={{ query }}&{% endif %}{% if user_filter %}user={{ user_filter }}&{% endif %}{% if action_filter %}action={{ action_filter }}&{% endif %}range=today"
+                       class="px-3 py-1.5 text-xs font-medium rounded-lg transition
+                              {% if date_range == 'today' %}bg-orange-500 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                        Today
+                    </a>
+                    <a href="?{% if query %}q={{ query }}&{% endif %}{% if user_filter %}user={{ user_filter }}&{% endif %}{% if action_filter %}action={{ action_filter }}&{% endif %}range=yesterday"
+                       class="px-3 py-1.5 text-xs font-medium rounded-lg transition
+                              {% if date_range == 'yesterday' %}bg-orange-500 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                        Yesterday
+                    </a>
+                    <a href="?{% if query %}q={{ query }}&{% endif %}{% if user_filter %}user={{ user_filter }}&{% endif %}{% if action_filter %}action={{ action_filter }}&{% endif %}range=week"
+                       class="px-3 py-1.5 text-xs font-medium rounded-lg transition
+                              {% if date_range == 'week' %}bg-orange-500 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                        Last 7 days
+                    </a>
+                    <a href="?{% if query %}q={{ query }}&{% endif %}{% if user_filter %}user={{ user_filter }}&{% endif %}{% if action_filter %}action={{ action_filter }}&{% endif %}range=month"
+                       class="px-3 py-1.5 text-xs font-medium rounded-lg transition
+                              {% if date_range == 'month' %}bg-orange-500 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                        Last 30 days
+                    </a>
+                </div>
+            </div>
+
+            <!-- Row 3: Custom date + buttons -->
+            <div class="flex flex-col md:flex-row gap-3">
+                <div class="flex-1">
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">From</label>
+                    <input type="date" name="date_from" value="{{ date_from }}"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                               dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                </div>
+                <div class="flex-1">
+                    <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">To</label>
+                    <input type="date" name="date_to" value="{{ date_to }}"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                               dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                </div>
+
+                <div class="flex items-end gap-2">
+                    <button type="submit"
+                        class="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
+                        Apply
+                    </button>
+                    {% if query or user_filter or action_filter or date_from or date_to or date_range %}
+                    <a href="{% url 'warranty:activity_log' %}"
+                       class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition
+                              dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                        Clear
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {% if page_obj.object_list %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Date &amp; Time</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">User</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Action</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for log in page_obj %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <td class="px-4 py-3 text-slate-700 dark:text-slate-300 text-xs whitespace-nowrap">
+                            {{ log.created_at|date:"d M Y, H:i" }}
+                        </td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0
+                                            {% if log.user and log.user.is_superuser %}bg-orange-500{% else %}bg-slate-400 dark:bg-slate-600{% endif %}">
+                                    {% if log.user %}{{ log.user.username|slice:":1"|upper }}{% else %}S{% endif %}
+                                </div>
+                                <span class="text-slate-800 dark:text-white text-sm font-medium">
+                                    {% if log.user %}{{ log.user.username }}{% else %}System{% endif %}
+                                </span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 text-xs font-medium rounded
+                                {% if log.action == 'warranty_add' or log.action == 'supplier_add' or log.action == 'courier_add' or log.action == 'dispatch_create' %}
+                                    bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300
+                                {% elif log.action == 'warranty_approve' %}
+                                    bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300
+                                {% elif log.action == 'warranty_deliver' %}
+                                    bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300
+                                {% elif 'delete' in log.action %}
+                                    bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300
+                                {% else %}
+                                    bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300
+                                {% endif %}">
+                                {{ log.get_action_display }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-slate-700 dark:text-slate-300 text-sm">
+                            {{ log.description|default:"—" }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </p>
+            <div class="flex items-center gap-1">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if user_filter %}&user={{ user_filter }}{% endif %}{% if action_filter %}&action={{ action_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if date_range %}&range={{ date_range }}{% endif %}"
+                   class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Prev</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if user_filter %}&user={{ user_filter }}{% endif %}{% if action_filter %}&action={{ action_filter }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if date_range %}&range={{ date_range }}{% endif %}"
+                   class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-16">
+            <svg class="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            <p class="text-slate-600 dark:text-slate-400 font-medium">
+                {% if query or user_filter or action_filter or date_from or date_to or date_range %}
+                    No activities match your filter
+                {% else %}
+                    No activity yet
+                {% endif %}
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

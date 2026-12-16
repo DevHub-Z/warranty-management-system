@@ -77,22 +77,22 @@
             </a>
         </div>
 
-        <!-- Active -->
+        <!-- Active / Approved -->
         <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Active</p>
-                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">{{ active_warranties }}</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Approved</p>
+                    <p class="text-3xl font-bold text-orange-600 dark:text-orange-400 mt-2">{{ approved_warranties }}</p>
                 </div>
-                <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
-                    <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
                 </div>
             </div>
             <a href="{% url 'warranty:warranty_list' %}?status=approved"
-               class="mt-4 inline-flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
+               class="mt-4 inline-flex items-center text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline">
                 View approved →
             </a>
         </div>
@@ -102,16 +102,16 @@
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm text-slate-500 dark:text-slate-400">Claimed</p>
-                    <p class="text-3xl font-bold text-teal-600 dark:text-teal-400 mt-2">{{ claimed_warranties }}</p>
+                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">{{ claimed_warranties }}</p>
                 </div>
-                <div class="w-12 h-12 bg-teal-100 dark:bg-teal-900/30 rounded-lg flex items-center justify-center">
-                    <svg class="w-6 h-6 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
                     </svg>
                 </div>
             </div>
             <a href="{% url 'warranty:warranty_list' %}?status=claimed"
-               class="mt-4 inline-flex items-center text-xs font-medium text-teal-600 dark:text-teal-400 hover:underline">
+               class="mt-4 inline-flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
                 View claimed →
             </a>
         </div>
@@ -158,21 +158,6 @@
     <!-- ============ SECONDARY STAT CARDS (4) ============ -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
 
-        <!-- Expiring Soon -->
-        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Expiring Soon</p>
-                    <p class="text-2xl font-bold text-amber-600 dark:text-amber-400">{{ expiring_warranties }}</p>
-                </div>
-            </div>
-        </div>
-
         <!-- Ready for Delivery -->
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
             <div class="flex items-center gap-3">
@@ -191,19 +176,19 @@
         <!-- In Courier -->
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
                 </div>
                 <div class="min-w-0">
                     <p class="text-xs text-slate-500 dark:text-slate-400">In Courier</p>
-                    <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ in_courier }}</p>
+                    <p class="text-2xl font-bold text-red-600 dark:text-red-400">{{ in_courier }}</p>
                 </div>
             </div>
         </div>
 
-        <!-- Suppliers / Couriers -->
+        <!-- Suppliers -->
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -213,8 +198,24 @@
                     </svg>
                 </div>
                 <div class="min-w-0">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Suppliers / Couriers</p>
-                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ supplier_count }} <span class="text-sm font-normal text-slate-400">/ {{ courier_count }}</span></p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Suppliers</p>
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ supplier_count }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Couriers -->
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
+                    </svg>
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Couriers</p>
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ courier_count }}</p>
                 </div>
             </div>
         </div>
@@ -269,7 +270,7 @@
         </div>
     </div>
 
-    <!-- ============ 2-COLUMN: RECENT WARRANTIES + EXPIRING ============ -->
+    <!-- ============ RECENT WARRANTIES + RECENT DISPATCHES (2-col) ============ -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
         <!-- Recent Warranties -->
@@ -306,13 +307,15 @@
                                 {% if w.status == 'pending' %}
                                 <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded">Pending</span>
                                 {% elif w.status == 'approved' %}
-                                <span class="px-2 py-0.5 text-xs font-medium bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300 rounded">Approved</span>
+                                <span class="px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 rounded">Approved</span>
                                 {% elif w.status == 'active' %}
-                                <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Active</span>
+                                <span class="px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 rounded">Active</span>
                                 {% elif w.status == 'expired' %}
                                 <span class="px-2 py-0.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 rounded">Expired</span>
+                                {% elif w.status == 'claimed' %}
+                                <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Claimed</span>
                                 {% else %}
-                                <span class="px-2 py-0.5 text-xs font-medium bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300 rounded">Claimed</span>
+                                <span class="px-2 py-0.5 text-xs font-medium bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-300 rounded">Unknown</span>
                                 {% endif %}
                             </td>
                         </tr>
@@ -331,107 +334,64 @@
             {% endif %}
         </div>
 
-        <!-- Expiring Soon -->
+        <!-- Recent Dispatches -->
         <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Expiring Soon</h2>
-                <span class="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 rounded">
-                    {{ expiring_warranties }} total
-                </span>
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Recent Dispatches</h2>
+                <a href="{% url 'warranty:dispatch_list' %}"
+                   class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">View all</a>
             </div>
 
-            {% if expiring_list %}
-            <ul class="divide-y divide-slate-100 dark:divide-slate-800">
-                {% for w in expiring_list %}
-                <li class="px-5 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <div class="flex items-center justify-between gap-3">
-                        <div class="min-w-0 flex-1">
-                            <a href="{% url 'warranty:invoice' w.pk %}"
-                               class="font-medium text-sm text-slate-800 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 truncate block">
-                                {{ w.product_name }}
-                            </a>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                {{ w.customer_name }} · {{ w.customer_phone }}
-                            </p>
-                        </div>
-                        <div class="text-right flex-shrink-0">
-                            <p class="text-xs font-medium text-amber-600 dark:text-amber-400">{{ w.expiry_date|date:"d M" }}</p>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">{{ w.days_remaining }}d left</p>
-                        </div>
-                    </div>
-                </li>
-                {% endfor %}
-            </ul>
+            {% if recent_dispatches %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800">
+                        <tr>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Dispatch #</th>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Courier</th>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Items</th>
+                            <th class="text-right px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        {% for d in recent_dispatches %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <td class="px-5 py-3">
+                                <a href="{% url 'warranty:dispatch_detail' d.pk %}"
+                                   class="font-mono text-xs text-indigo-600 dark:text-indigo-400 hover:underline">
+                                    {{ d.dispatch_number }}
+                                </a>
+                            </td>
+                            <td class="px-5 py-3 text-slate-700 dark:text-slate-300">{{ d.courier_name }}</td>
+                            <td class="px-5 py-3 text-slate-600 dark:text-slate-400 text-xs">{{ d.total_products }} items</td>
+                            <td class="px-5 py-3 text-right">
+                                {% if d.status == 'pending' %}
+                                <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded">Pending</span>
+                                {% elif d.status == 'in_courier' %}
+                                <span class="px-2 py-0.5 text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 rounded">In Courier</span>
+                                {% else %}
+                                <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Delivered</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
             {% else %}
             <div class="text-center py-10 px-5">
                 <svg class="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
                 </svg>
-                <p class="text-sm text-slate-500 dark:text-slate-400">No warranties expiring soon.</p>
+                <p class="text-sm text-slate-500 dark:text-slate-400">No dispatches yet.</p>
+                <a href="{% url 'warranty:dispatch_create' %}"
+                   class="inline-block mt-3 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                    + Create your first dispatch
+                </a>
             </div>
             {% endif %}
         </div>
-    </div>
-
-    <!-- ============ RECENT DISPATCHES ============ -->
-    <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <h2 class="text-base font-semibold text-slate-800 dark:text-white">Recent Dispatches</h2>
-            <a href="{% url 'warranty:dispatch_list' %}"
-               class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">View all</a>
-        </div>
-
-        {% if recent_dispatches %}
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-slate-50 dark:bg-slate-800">
-                    <tr>
-                        <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Dispatch #</th>
-                        <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Courier</th>
-                        <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Items</th>
-                        <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Date</th>
-                        <th class="text-right px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Status</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                    {% for d in recent_dispatches %}
-                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                        <td class="px-5 py-3">
-                            <a href="{% url 'warranty:dispatch_detail' d.pk %}"
-                               class="font-mono text-xs text-indigo-600 dark:text-indigo-400 hover:underline">
-                                {{ d.dispatch_number }}
-                            </a>
-                        </td>
-                        <td class="px-5 py-3 text-slate-700 dark:text-slate-300">{{ d.courier_name }}</td>
-                        <td class="px-5 py-3 text-slate-600 dark:text-slate-400 text-xs">{{ d.total_products }} items</td>
-                        <td class="px-5 py-3 text-slate-600 dark:text-slate-400 text-xs">{{ d.dispatch_date|date:"d M Y" }}</td>
-                        <td class="px-5 py-3 text-right">
-                            {% if d.status == 'pending' %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded">Pending</span>
-                            {% elif d.status == 'in_courier' %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded">In Courier</span>
-                            {% else %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 rounded">Delivered</span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <div class="text-center py-10 px-5">
-            <svg class="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
-            </svg>
-            <p class="text-sm text-slate-500 dark:text-slate-400">No dispatches yet.</p>
-            <a href="{% url 'warranty:dispatch_create' %}"
-               class="inline-block mt-3 text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
-                + Create your first dispatch
-            </a>
-        </div>
-        {% endif %}
     </div>
 
 </div>

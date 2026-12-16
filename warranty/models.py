@@ -454,3 +454,54 @@ class Courier(models.Model):
 
     def __str__(self):
         return self.name
+
+# ============================================================
+# Activity Log (Global History)
+# ============================================================
+class ActivityLog(models.Model):
+    """Track all user actions for global history."""
+
+    ACTION_CHOICES = [
+        ('warranty_add', 'Warranty Added'),
+        ('warranty_approve', 'Warranty Approved'),
+        ('warranty_delete', 'Warranty Deleted'),
+        ('warranty_deliver', 'Warranty Delivered'),
+        ('dispatch_create', 'Dispatch Created'),
+        ('dispatch_update', 'Dispatch Updated'),
+        ('dispatch_delete', 'Dispatch Deleted'),
+        ('supplier_add', 'Supplier Added'),
+        ('supplier_update', 'Supplier Updated'),
+        ('supplier_delete', 'Supplier Deleted'),
+        ('courier_add', 'Courier Added'),
+        ('courier_update', 'Courier Updated'),
+        ('courier_delete', 'Courier Deleted'),
+                # ---- NEW ----
+        ('profile_update', 'Profile Updated'),
+        ('password_change', 'Password Changed'),
+        ('user_create', 'User Created'),
+        ('user_delete', 'User Deleted'),
+        ('settings_update', 'Settings Updated'),
+        ('database_clear', 'Database Cleared'),
+        ('backup_import', 'Backup Imported'),
+        ('other', 'Other'),
+    ]
+
+    action = models.CharField(max_length=30, choices=ACTION_CHOICES)
+    description = models.TextField(blank=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name='activities',
+    )
+    related_object_type = models.CharField(max_length=50, blank=True)
+    related_object_id = models.PositiveIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Activity Log"
+        verbose_name_plural = "Activity Logs"
+
+    def __str__(self):
+        return f"[{self.created_at:%d %b %Y %H:%M}] {self.get_action_display()} — {self.description[:50]}"

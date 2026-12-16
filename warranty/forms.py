@@ -2,7 +2,10 @@ from django import forms
 from django.core.validators import RegexValidator
 from django.utils import timezone
 from django.forms import inlineformset_factory
-from .models import Warranty, Supplier
+
+from .models import (
+    Warranty, Supplier, Dispatch, ShopSettings, Courier,
+)
 
 
 phone_validator = RegexValidator(
@@ -46,7 +49,7 @@ class WarrantyForm(forms.ModelForm):
             }),
             'problem_description': forms.Textarea(attrs={
                 'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
-                'rows': 3,
+                'rows': 4,
                 'placeholder': 'Describe the problem or product condition...',
             }),
             'quantity': forms.NumberInput(attrs={
@@ -96,6 +99,11 @@ class WarrantyForm(forms.ModelForm):
         self.fields['problem_description'].required = True
         self.fields['customer_name'].required = True
         self.fields['customer_phone'].required = True
+
+        # Default duration: 330 days (3 options available)
+        if not self.instance.pk:
+            self.fields['duration_value'].initial = 330
+            self.fields['duration_unit'].initial = 'days'
 
     def clean_serial_number(self):
         serial = self.cleaned_data.get('serial_number', '').strip().upper()
@@ -190,14 +198,8 @@ class SupplierForm(forms.ModelForm):
 
 
 # ============================================================
-# Dispatch Form
-# ============================================================
-# ============================================================
 # Dispatch Form (create with selected warranties)
 # ============================================================
-from .models import Dispatch
-
-
 class DispatchForm(forms.ModelForm):
     """Create dispatch. Courier comes from active Courier list."""
 
@@ -241,18 +243,11 @@ class DispatchForm(forms.ModelForm):
                 'placeholder': 'Optional notes',
             }),
         )
-# ============================================================
-# Shop Settings Form
-# ============================================================
-from .models import ShopSettings
 
 
 # ============================================================
 # Shop Settings Form
 # ============================================================
-from .models import ShopSettings
-
-
 class ShopSettingsForm(forms.ModelForm):
     class Meta:
         model = ShopSettings
@@ -284,12 +279,11 @@ class ShopSettingsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['name'].required = True
+
+
 # ============================================================
 # Courier Form
 # ============================================================
-from .models import Courier
-
-
 class CourierForm(forms.ModelForm):
     class Meta:
         model = Courier
@@ -336,6 +330,3 @@ class CourierForm(forms.ModelForm):
         if qs.exists():
             raise forms.ValidationError(f"Courier '{name}' already exists.")
         return name
-
-# ============================================================
-

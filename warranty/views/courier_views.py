@@ -7,6 +7,7 @@ from django.http import JsonResponse
 
 from warranty.models import Courier
 from warranty.forms import CourierForm
+from warranty.views.activity_views import log_activity
 
 
 # ============================================================
@@ -58,6 +59,15 @@ def courier_add(request):
     form = CourierForm(request.POST)
     if form.is_valid():
         c = form.save()
+
+        log_activity(
+            request.user,
+            'courier_add',
+            f"Added courier {c.name}",
+            'Courier',
+            c.pk,
+        )
+
         return JsonResponse({
             'success': True,
             'message': f"Courier '{c.name}' added successfully.",
@@ -66,6 +76,7 @@ def courier_add(request):
                 'address': c.address, 'tracking_url': c.tracking_url, 'is_active': c.is_active,
             }
         })
+
     errors = {f: [str(e) for e in errs] for f, errs in form.errors.items()}
     return JsonResponse({'success': False, 'errors': errors}, status=400)
 
@@ -81,6 +92,15 @@ def courier_edit(request, pk):
         form = CourierForm(request.POST, instance=courier)
         if form.is_valid():
             c = form.save()
+
+            log_activity(
+                request.user,
+                'courier_update',
+                f"Updated courier {c.name}",
+                'Courier',
+                c.pk,
+            )
+
             return JsonResponse({
                 'success': True,
                 'message': f"Courier '{c.name}' updated.",
@@ -89,6 +109,7 @@ def courier_edit(request, pk):
                     'address': c.address, 'tracking_url': c.tracking_url, 'is_active': c.is_active,
                 }
             })
+
         errors = {f: [str(e) for e in errs] for f, errs in form.errors.items()}
         return JsonResponse({'success': False, 'errors': errors}, status=400)
 
@@ -108,9 +129,19 @@ def courier_edit(request, pk):
 def courier_delete(request, pk):
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Invalid method.'}, status=405)
+
     courier = get_object_or_404(Courier, pk=pk)
     name = courier.name
     courier.delete()
+
+    log_activity(
+        request.user,
+        'courier_delete',
+        f"Deleted courier {name}",
+        'Courier',
+        pk,
+    )
+
     return JsonResponse({'success': True, 'message': f"Courier '{name}' deleted."})
 
 

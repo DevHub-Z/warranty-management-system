@@ -7,9 +7,11 @@ from django.utils import timezone
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_POST
 
-from warranty.models import Warranty, Supplier, Dispatch, DispatchItem
+from warranty.models import (
+    Warranty, Supplier, Dispatch, DispatchItem, ShopSettings, Courier,
+)
 from warranty.forms import WarrantyApproveForm
-
+from warranty.views.activity_views import log_activity
 
 @login_required
 def warranty_list(request):
@@ -61,7 +63,6 @@ def warranty_list(request):
 
     all_suppliers = Supplier.objects.filter(is_active=True).order_by('name')
 
-    # Ready for delivery: items at supplier_to_shop or customer_delivered
     ready_for_delivery_count = Warranty.objects.filter(
         delivered_to_customer=False,
         dispatch_items__status__in=['supplier_to_shop', 'customer_delivered'],
@@ -153,6 +154,16 @@ def warranty_approve(request, pk):
             w.approved_at = timezone.now()
             w.approved_by = request.user
             w.save()
+
+            # Log activity
+            log_activity(
+                request.user,
+                'warranty_approve',
+                f"Approved warranty {w.invoice_number} — Supplier: {w.supplier.name}",
+                'Warranty',
+                w.pk,
+            )
+
             messages.success(
                 request,
                 f"Warranty {w.invoice_number} approved. Supplier: {w.supplier.name}. "
@@ -184,6 +195,15 @@ def warranty_delete(request, pk):
             messages.error(request, f"Cannot delete: {e}")
             return redirect('warranty:warranty_list')
 
+        # Log activity
+        log_activity(
+            request.user,
+            'warranty_delete',
+            f"Deleted warranty {invoice}",
+            'Warranty',
+            pk,
+        )
+
         for dpk in dispatch_pks:
             try:
                 d = Dispatch.objects.get(pk=dpk)
@@ -207,18 +227,15 @@ def warranty_deliver(request, pk):
     """Mark warranty as delivered + save mandatory delivery charge + sync dispatch items."""
     warranty = get_object_or_404(Warranty, pk=pk)
 
-    # Already delivered check
     if warranty.delivered_to_customer:
         return JsonResponse({'success': False, 'error': 'Already delivered.'}, status=400)
 
-    # Must be eligible: all dispatch items at supplier_to_shop or beyond
     if not warranty.is_ready_for_delivery:
         return JsonResponse({
             'success': False,
             'error': 'Items not yet ready. All items must reach "Supplier to Shop" status first.'
         }, status=400)
 
-    # Charge is MANDATORY
     charge_raw = (request.POST.get('delivery_charge') or '').strip()
     if charge_raw == '':
         return JsonResponse({
@@ -256,6 +273,15 @@ def warranty_deliver(request, pk):
             d.sync_status_from_items()
         except Exception:
             pass
+
+    # Log activity
+    log_activity(
+        request.user,
+        'warranty_deliver',
+        f"Delivered warranty {warranty.invoice_number} — Charge: ৳{charge:.2f}",
+        'Warranty',
+        warranty.pk,
+    )
 
     return JsonResponse({
         'success': True,
@@ -378,3 +404,51 @@ def warranty_export(request):
     response['Content-Disposition'] = 'attachment; filename="warranties.xlsx"'
     wb.save(response)
     return response
+
+# ============================================================
+# WARRANTY CHALLAN PARTIAL — for modal (HTML fragment)
+# ============================================================
+@login_required
+def warranty_challan_partial(request, pk):
+    """Return challan HTML fragment for modal."""
+    dispatch = get_object_or_404(Dispatch, pk=pk)
+    shop = ShopSettings.load()
+    courier = Courier.objects.filter(name=dispatch.courier_name).first()
+
+    # Supplier-wise grouping
+    from collections import OrderedDict
+    groups = OrderedDict()
+    for item in dispatch.items.select_related('warranty', 'warranty__supplier'):
+        sup = item.warranty.supplier
+        key = sup.pk if sup else 0
+        if key not in groups:
+            groups[key] = {
+                'supplier': sup,
+                'items': [],
+                'total_qty': 0,
+            }
+        groups[key]['items'].append(item)
+        groups[key]['total_qty'] += item.warranty.quantity
+
+    return render(request, 'warranty/dispatch_challan_partial.html', {
+        'dispatch': dispatch,
+        'groups': list(groups.values()),
+        'shop': shop,
+        'courier': courier,
+    })
+
+
+@login_required
+def warranty_challan_partial(request, pk):
+    """Return single-warranty challan HTML fragment for modal."""
+    warranty = get_object_or_404(Warranty, pk=pk)
+    shop = ShopSettings.load()
+
+    dispatch_item = warranty.dispatch_items.select_related('dispatch').first()
+    dispatch = dispatch_item.dispatch if dispatch_item else None
+
+    return render(request, 'warranty/warranty_challan_modal.html', {
+        'warranty': warranty,
+        'dispatch': dispatch,
+        'shop': shop,
+    })

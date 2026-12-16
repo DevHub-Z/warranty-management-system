@@ -1,90 +1,181 @@
-<!-- Challan for single warranty (modal content) -->
-<div class="bg-white p-6 text-slate-900">
+<div class="bg-white p-4 text-slate-900 challan-print">
 
-    <!-- Top: 3 columns — Shop (left) | CHALLAN (center bottom) | Invoice (right) -->
-    <div class="flex items-end justify-between gap-4 pb-4 border-b-2 border-slate-800">
-
-        <!-- LEFT: Shop -->
-        <div class="flex items-start gap-3 max-w-[40%]">
-            <div class="h-14 w-14 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xl font-bold flex-shrink-0">
-                {{ shop.name|slice:":1"|upper }}
-            </div>
-            <div>
-                <h2 class="text-lg font-bold text-slate-900">{{ shop.name }}</h2>
-                {% if shop.address %}<p class="text-xs text-slate-600 whitespace-pre-line">{{ shop.address }}</p>{% endif %}
-                {% if shop.phone %}<p class="text-xs text-slate-600">Phone: {{ shop.phone }}</p>{% endif %}
-                {% if shop.email %}<p class="text-xs text-slate-600">Email: {{ shop.email }}</p>{% endif %}
-            </div>
-        </div>
-
-        <!-- CENTER: CHALLAN (bottom-aligned) -->
-        <div class="text-center flex-shrink-0 pb-1">
-            <h1 class="text-lg font-semibold tracking-[0.25em] text-slate-800 uppercase">Challan</h1>
-        </div>
-
-        <!-- RIGHT: Invoice info -->
-        <div class="text-right text-xs max-w-[40%]">
-            <p class="text-slate-500 uppercase text-[10px] tracking-wider font-semibold">Invoice</p>
-            <p class="font-mono font-bold text-sm text-slate-900">{{ warranty.invoice_number }}</p>
-            <p class="text-slate-600 mt-1">Date: <span class="font-semibold text-slate-900">{{ warranty.created_at|date:"d M Y" }}</span></p>
-            <p class="text-slate-600 mt-0.5">Status: <span class="font-semibold">{{ warranty.get_status_display }}</span></p>
+    <!-- ===== TOP: Shop center only ===== -->
+    <div class="challan-header">
+        <div class="challan-shop text-center w-full">
+            {% if shop.logo %}
+                <img src="{{ shop.logo.url }}" alt="logo" class="h-9 w-9 rounded-full object-cover mx-auto mb-1">
+            {% endif %}
+            <h1 class="text-base font-bold text-slate-900 leading-tight">{{ shop.name }}</h1>
+            {% if shop.address %}
+                <p class="text-[10px] text-slate-600 whitespace-pre-line leading-tight">{{ shop.address }}</p>
+            {% endif %}
+            <p class="text-[10px] text-slate-600 leading-tight">
+                {% if shop.email %}Email: {{ shop.email }}{% endif %}
+                {% if shop.email and shop.phone %} | {% endif %}
+                {% if shop.phone %}Phone: {{ shop.phone }}{% endif %}
+            </p>
         </div>
     </div>
 
-    <!-- Supplier info — plain text, no labels -->
-    <div class="text-xs text-slate-700 py-3 border-b border-slate-200 leading-relaxed">
-        <p class="font-semibold text-slate-900">{{ warranty.supplier.name|default:"—" }}</p>
-        {% if warranty.supplier.phone %}<p>{{ warranty.supplier.phone }}</p>{% endif %}
-        {% if warranty.supplier.address %}<p class="whitespace-pre-line">{{ warranty.supplier.address }}</p>{% endif %}
+    <!-- ===== LIGHT THICKNESS BAR ===== -->
+    <div class="challan-bar border-t border-slate-800 my-2"></div>
+
+    <!-- ===== CHALLAN text ===== -->
+    <div class="text-center py-1">
+        <h2 class="text-sm font-semibold tracking-[0.3em] text-slate-800 uppercase">Challan</h2>
     </div>
 
-    <!-- Products table -->
-    <table class="w-full text-sm border border-slate-300 mt-4">
+    <!-- ===== SUPPLIER INFO + DATE/STATUS ===== -->
+    <div class="challan-supplier">
+        <div class="text-slate-700 text-[11px] leading-tight">
+            <p class="font-semibold text-slate-900">{{ warranty.supplier.name|default:"—" }}</p>
+            {% if warranty.supplier.phone %}<p>{{ warranty.supplier.phone }}</p>{% endif %}
+            {% if warranty.supplier.address %}<p class="whitespace-pre-line">{{ warranty.supplier.address }}</p>{% endif %}
+        </div>
+
+        <div class="text-slate-700 text-[11px] leading-tight text-right">
+            <p>
+                <span class="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Date:</span>
+                <span class="font-semibold text-slate-900">{{ warranty.created_at|date:"d M Y" }}</span>
+            </p>
+            <p>
+                <span class="text-slate-500 uppercase text-[9px] tracking-wider font-semibold">Status:</span>
+                <span class="font-semibold text-slate-900">{{ warranty.get_status_display }}</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- ===== PRODUCT TABLE ===== -->
+    <table class="challan-table w-full text-[11px] border border-slate-300 mt-2">
         <thead class="bg-slate-100">
-            <tr class="text-left text-xs uppercase text-slate-700">
-                <th class="px-3 py-2 border border-slate-300 w-10">#</th>
-                <th class="px-3 py-2 border border-slate-300">Product / Serial</th>
-                <th class="px-3 py-2 border border-slate-300">Problem</th>
-                <th class="px-3 py-2 border border-slate-300 text-right w-16">Qty</th>
+            <tr class="text-left text-[10px] uppercase text-slate-700">
+                <th class="px-2 py-1 border border-slate-300 w-8">#</th>
+                <th class="px-2 py-1 border border-slate-300">Product / Serial</th>
+                <th class="px-2 py-1 border border-slate-300">Problem</th>
+                <th class="px-2 py-1 border border-slate-300 text-right w-14">Qty</th>
             </tr>
         </thead>
         <tbody>
-            <tr class="text-xs">
-                <td class="px-3 py-2 border border-slate-300 text-center">1</td>
-                <td class="px-3 py-2 border border-slate-300">
+            <tr>
+                <td class="px-2 py-1 border border-slate-300 text-center">1</td>
+                <td class="px-2 py-1 border border-slate-300">
                     <p class="font-medium text-slate-800">{{ warranty.product_name }}</p>
-                    <p class="text-[11px] text-slate-500 font-mono">SN: {{ warranty.serial_number }}</p>
-                    {% if warranty.model_number %}<p class="text-[11px] text-slate-500">Model: {{ warranty.model_number }}</p>{% endif %}
+                    <p class="text-[10px] text-slate-500 font-mono">SN: {{ warranty.serial_number }}</p>
+                    {% if warranty.model_number %}<p class="text-[10px] text-slate-500">Model: {{ warranty.model_number }}</p>{% endif %}
                 </td>
-                <td class="px-3 py-2 border border-slate-300 text-xs text-slate-700">
+                <td class="px-2 py-1 border border-slate-300 text-[10px] text-slate-700">
                     {{ warranty.problem_description|default:"—"|truncatechars:60 }}
                 </td>
-                <td class="px-3 py-2 border border-slate-300 text-right font-semibold">{{ warranty.quantity }}</td>
+                <td class="px-2 py-1 border border-slate-300 text-right font-semibold">{{ warranty.quantity }}</td>
             </tr>
         </tbody>
         <tfoot>
-            <tr class="bg-slate-50 font-semibold text-sm">
-                <td colspan="3" class="px-3 py-2 border border-slate-300 text-right">Total Quantity</td>
-                <td class="px-3 py-2 border border-slate-300 text-right">{{ warranty.quantity }}</td>
+            <tr class="bg-slate-50 font-semibold text-[11px]">
+                <td colspan="3" class="px-2 py-1 border border-slate-300 text-right">Total Quantity</td>
+                <td class="px-2 py-1 border border-slate-300 text-right">{{ warranty.quantity }}</td>
             </tr>
         </tfoot>
     </table>
 
-    <!-- Signature -->
-    <div class="flex justify-between mt-16 text-xs">
+    <!-- ===== SIGNATURE (only Prepared by + Received by) ===== -->
+    <div class="challan-sign flex justify-between mt-16 text-[10px]">
         <div class="text-center">
-            <div class="border-t border-slate-400 w-40 pt-1">Prepared by</div>
+            <div class="border-t border-slate-400 w-36 pt-1">Prepared by</div>
         </div>
         <div class="text-center">
-            <div class="border-t border-slate-400 w-40 pt-1">Supplier Signature</div>
-        </div>
-        <div class="text-center">
-            <div class="border-t border-slate-400 w-40 pt-1">Received by</div>
+            <div class="border-t border-slate-400 w-36 pt-1">Received by</div>
         </div>
     </div>
 
-    <!-- Footer -->
-    <div class="mt-8 pt-3 border-t border-slate-300 text-center text-[10px] text-slate-500">
+    <!-- ===== FOOTER ===== -->
+    <div class="challan-footer mt-3 pt-2 border-t border-slate-300 text-center text-[9px] text-slate-500">
         {{ shop.footer_note }}
     </div>
 </div>
+
+<!-- ===== PRINT-SPECIFIC CSS ===== -->
+<style>
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    .challan-print {
+        width: 100% !important;
+        max-width: 120mm !important;
+        padding: 0 !important;
+        font-size: 9px !important;
+    }
+
+    .challan-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-end !important;
+        gap: 8px !important;
+        page-break-inside: avoid;
+    }
+
+    .challan-shop {
+        flex: 1 !important;
+        text-align: center !important;
+    }
+
+    .challan-bar {
+        border-top: 1px solid #1e293b !important;
+        margin: 5px 0 !important;
+    }
+
+    .challan-supplier {
+        display: flex !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        page-break-inside: avoid;
+    }
+
+    .challan-supplier > div {
+        font-size: 9px !important;
+        line-height: 1.25 !important;
+    }
+
+    .challan-table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 9px !important;
+    }
+
+    .challan-table th,
+    .challan-table td {
+        padding: 2px 4px !important;
+        border: 1px solid #cbd5e1 !important;
+    }
+
+    /* Signature — more space above */
+    .challan-sign {
+        display: flex !important;
+        justify-content: space-between !important;
+        margin-top: 40px !important;
+        page-break-inside: avoid;
+    }
+
+    .challan-sign > div {
+        width: 40% !important;
+        text-align: center !important;
+        font-size: 9px !important;
+    }
+
+    .challan-footer {
+        margin-top: 8px !important;
+        padding-top: 4px !important;
+        font-size: 8px !important;
+        text-align: center !important;
+    }
+
+    table { page-break-inside: avoid; }
+    tr { page-break-inside: avoid; }
+
+    body * { visibility: hidden; }
+    .challan-print, .challan-print * { visibility: visible; }
+}
+</style>

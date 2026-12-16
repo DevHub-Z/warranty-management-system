@@ -74,6 +74,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'warranty.context_processors.shop_settings',
             ],
         },
     },
@@ -97,8 +98,13 @@ DATABASES = {
             'sslmode': config('DB_SSLMODE', default='prefer'),
         },
     },
-}
 
+    'neon': dj_database_url.parse(
+        config('NEON_DATABASE_URL'),
+        conn_max_age=600,
+        ssl_require=True,
+    ),
+}
 
 # ============================================================
 # PASSWORD VALIDATION

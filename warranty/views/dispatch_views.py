@@ -12,6 +12,7 @@ from warranty.models import (
     Warranty, Dispatch, DispatchItem, Supplier, Courier, ShopSettings,
 )
 from warranty.forms import DispatchForm
+from warranty.views.activity_views import log_activity
 
 
 # ============================================================
@@ -90,7 +91,6 @@ def dispatch_list(request):
             Q(items__warranty__customer_name__icontains=query)
         ).distinct()
 
-    # Item-level track filter
     valid_item_status = ('pending', 'courier', 'supplier_received', 'supplier_to_shop', 'customer_delivered')
     if status_filter in valid_item_status:
         dispatches = dispatches.filter(items__status=status_filter).distinct()
@@ -164,14 +164,13 @@ def dispatch_track(request, pk):
     """Track modal — supplier-wise items. Flow ends at supplier_to_shop."""
     dispatch = get_object_or_404(Dispatch, pk=pk)
 
-    # Track flow: pending → courier → supplier_received → supplier_to_shop (STOP)
     TRACK_FLOW = ['pending', 'courier', 'supplier_received', 'supplier_to_shop']
     STEP_MAP = {
         'pending': 1,
         'courier': 2,
         'supplier_received': 3,
         'supplier_to_shop': 4,
-        'customer_delivered': 4,  # already delivered via warranty list
+        'customer_delivered': 4,
     }
 
     groups = OrderedDict()
@@ -207,7 +206,6 @@ def dispatch_track(request, pk):
         })
         groups[key]['total_qty'] += item.warranty.quantity
 
-    # Compute group-level status
     for g in groups.values():
         item_statuses = [it['status'] for it in g['items']]
         if len(set(item_statuses)) == 1:
@@ -216,7 +214,6 @@ def dispatch_track(request, pk):
             g['status_display'] = dict(DispatchItem.STATUS_CHOICES).get(st, st)
             g['status_step'] = STEP_MAP.get(st, 0)
 
-            # Only allow advance up to supplier_to_shop
             if st in TRACK_FLOW:
                 idx = TRACK_FLOW.index(st)
                 if idx < len(TRACK_FLOW) - 1:
@@ -229,7 +226,7 @@ def dispatch_track(request, pk):
             g['status'] = 'mixed'
             g['status_display'] = 'Mixed'
             g['status_step'] = 0
-            g['can_advance'] = False  # mixed — no advance
+            g['can_advance'] = False
 
     return JsonResponse({
         'success': True,
@@ -263,7 +260,6 @@ def supplier_advance(request, pk, supplier_pk):
     if not items.exists():
         return JsonResponse({'success': False, 'error': 'No items for this supplier.'}, status=400)
 
-    # Track flow stops at 'supplier_to_shop'
     TRACK_FLOW = ['pending', 'courier', 'supplier_received', 'supplier_to_shop']
 
     first_item = items.first()
@@ -324,7 +320,6 @@ def supplier_advance(request, pk, supplier_pk):
         item.save(update_fields=['status', 'status_updated_at', 'new_serial_number', 'is_replaced'])
         updated += 1
 
-    # Sync dispatch status
     try:
         dispatch.sync_status_from_items()
     except Exception:
@@ -332,6 +327,15 @@ def supplier_advance(request, pk, supplier_pk):
 
     if updated == 0:
         return JsonResponse({'success': False, 'error': 'No items could be advanced.'}, status=400)
+
+    # Log activity
+    log_activity(
+        request.user,
+        'dispatch_update',
+        f"Advanced {updated} item(s) to '{dict(DispatchItem.STATUS_CHOICES).get(next_status)}'",
+        'Dispatch',
+        dispatch.pk,
+    )
 
     return JsonResponse({
         'success': True,
@@ -408,6 +412,15 @@ def dispatch_delete(request, pk):
     dispatch = get_object_or_404(Dispatch, pk=pk)
     num = dispatch.dispatch_number
     dispatch.delete()
+
+    log_activity(
+        request.user,
+        'dispatch_delete',
+        f"Deleted dispatch {num}",
+        'Dispatch',
+        pk,
+    )
+
     return JsonResponse({'success': True, 'message': f"Dispatch '{num}' deleted."})
 
 
@@ -452,6 +465,15 @@ def dispatch_create(request):
         for w in warranties:
             DispatchItem.objects.create(dispatch=dispatch, warranty=w)
 
+        # Log activity
+        log_activity(
+            request.user,
+            'dispatch_create',
+            f"Created dispatch with {warranties.count()} items — Courier: {dispatch.courier_name}",
+            'Dispatch',
+            dispatch.pk,
+        )
+
         return JsonResponse({
             'success': True,
             'message': f"Dispatch created with {warranties.count()} item(s).",
@@ -478,7 +500,6 @@ def dispatch_create(request):
 # ============================================================
 @login_required
 def dispatch_export(request):
-    """Export dispatches as Excel or CSV."""
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
     from django.http import HttpResponse
@@ -583,3 +604,56 @@ def dispatch_export(request):
     response['Content-Disposition'] = 'attachment; filename="dispatches.xlsx"'
     wb.save(response)
     return response
+
+
+# ============================================================
+# DISPATCH DETAIL JSON — for view modal (supplier-wise)
+# ============================================================
+@login_required
+def dispatch_detail_json(request, pk):
+    """JSON data for view details modal — supplier-wise items."""
+    dispatch = get_object_or_404(Dispatch, pk=pk)
+
+    groups = OrderedDict()
+    for item in dispatch.items.select_related('warranty', 'warranty__supplier'):
+        sup = item.warranty.supplier
+        key = sup.pk if sup else 0
+        if key not in groups:
+            groups[key] = {
+                'supplier_id': sup.pk if sup else 0,
+                'supplier_name': sup.name if sup else 'Unknown',
+                'supplier_phone': sup.phone if sup else '',
+                'items': [],
+                'total_qty': 0,
+            }
+        w = item.warranty
+        groups[key]['items'].append({
+            'id': item.pk,
+            'invoice': w.invoice_number,
+            'product': w.product_name,
+            'serial': item.old_serial_number or w.serial_number,
+            'new_serial': item.new_serial_number,
+            'is_replaced': item.is_replaced,
+            'problem': w.problem_description or '',
+            'customer': w.customer_name,
+            'phone': w.customer_phone,
+            'qty': w.quantity,
+        })
+        groups[key]['total_qty'] += w.quantity
+
+    return JsonResponse({
+        'success': True,
+        'dispatch': {
+            'id': dispatch.pk,
+            'number': dispatch.dispatch_number,
+            'courier': dispatch.courier_name or '',
+            'tracking': dispatch.tracking_number or '',
+            'status': dispatch.status,
+            'status_display': dispatch.get_status_display(),
+            'date': dispatch.dispatch_date.strftime('%d %b %Y') if dispatch.dispatch_date else '—',
+            'total_products': dispatch.total_products,
+            'total_qty': dispatch.total_qty,
+            'supplier_count': len(groups),
+        },
+        'groups': list(groups.values()),
+    })

@@ -1,0 +1,393 @@
+{% extends 'base.html' %}
+
+{% block title %}User Management{% endblock %}
+{% block page_title %}User Management{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">User Management</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                {% if user.is_superuser %}
+                {{ total_users }} user{{ total_users|pluralize }} total
+                · {{ admin_count }} admin
+                · {{ staff_count }} staff
+                {% else %}
+                Your account information
+                {% endif %}
+            </p>
+        </div>
+        {% if user.is_superuser %}
+        <button type="button" data-user-add-open
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add User
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+        {% if users %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">User</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Email</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Role</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Joined</th>
+                        {% if user.is_superuser %}
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Actions</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for u in users %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition {% if u.pk == user.pk %}bg-orange-50 dark:bg-orange-900/10{% endif %}">
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0
+                                            {% if u.is_superuser %}bg-orange-500{% else %}bg-slate-400 dark:bg-slate-600{% endif %}">
+                                    {% if u.first_name %}{{ u.first_name|slice:":1"|upper }}{% else %}{{ u.username|slice:":1"|upper }}{% endif %}
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="font-medium text-slate-800 dark:text-white truncate">
+                                        {% if u.first_name or u.last_name %}
+                                            {{ u.first_name|default:"" }} {{ u.last_name|default:"" }}
+                                        {% else %}
+                                            {{ u.username }}
+                                        {% endif %}
+                                        {% if u.pk == user.pk %}
+                                        <span class="text-[10px] text-orange-600 dark:text-orange-400 font-normal">(you)</span>
+                                        {% endif %}
+                                    </p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">@{{ u.username }}</p>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300 text-xs">{{ u.email|default:"—" }}</td>
+                        <td class="px-4 py-3">
+                            {% if u.is_superuser %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 rounded">Admin</span>
+                            {% else %}
+                            <span class="px-2 py-0.5 text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 rounded">Staff</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300 text-xs">{{ u.date_joined|date:"d M Y" }}</td>
+                        {% if user.is_superuser %}
+                        <td class="px-4 py-3 text-right">
+                            {% if u.pk != user.pk %}
+                            <button type="button"
+                                    data-user-delete="{{ u.pk }}"
+                                    data-user-name="{{ u.username }}"
+                                    title="Delete"
+                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition
+                                           dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-16">
+            <p class="text-slate-600 dark:text-slate-400 font-medium">No users found</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ============ ADD USER MODAL ============ -->
+{% if user.is_superuser %}
+<div id="user-add-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full max-h-full overflow-y-auto">
+
+        <div class="flex items-start gap-3 p-5 border-b border-slate-200 dark:border-slate-700">
+            <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Add User</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Create a new user account</p>
+            </div>
+            <button type="button" data-user-add-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="user-add-form" class="p-5 space-y-3">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Username <span class="text-rose-500">*</span></label>
+                <input type="text" name="username" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="Username">
+                <p class="error-username text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">First Name</label>
+                    <input type="text" name="first_name"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                               dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                        placeholder="First name">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Last Name</label>
+                    <input type="text" name="last_name"
+                        class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                               dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                        placeholder="Last name">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                <input type="email" name="email"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="user@example.com">
+                <p class="error-email text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Password <span class="text-rose-500">*</span></label>
+                <input type="password" name="password1" required minlength="8"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="Min 8 characters">
+                <p class="error-password1 text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Confirm Password <span class="text-rose-500">*</span></label>
+                <input type="password" name="password2" required minlength="8"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"
+                    placeholder="Confirm password">
+                <p class="error-password2 text-xs text-rose-600 mt-1 hidden"></p>
+            </div>
+
+            <div class="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-3 text-xs text-amber-800 dark:text-amber-300">
+                ℹ️ New users are created as <strong>Staff</strong> (temporary) — they cannot create or manage other users.
+            </div>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" data-user-add-close
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit"
+                    class="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
+                    Create User
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
+
+<!-- Delete Confirmation Modal -->
+<div id="user-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
+        <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Delete User?</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+            Are you sure you want to delete <strong id="delete-user-name">—</strong>?
+            <br><span class="text-xs text-rose-600 dark:text-rose-400">This action cannot be undone.</span>
+        </p>
+        <div class="flex items-center justify-center gap-3">
+            <button type="button" data-user-delete-cancel
+                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                Cancel
+            </button>
+            <button type="button" id="confirm-user-delete-btn"
+                class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+                Yes, Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    function showToast(message, type) {
+        type = type || 'success';
+        const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white' };
+        const t = document.createElement('div');
+        t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
+        t.textContent = message;
+        document.getElementById('toast-container').appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100%)'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    function getCsrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    // ============ ADD USER MODAL ============
+    const addModal = document.getElementById('user-add-modal');
+    const addForm = document.getElementById('user-add-form');
+
+    function clearErrors() {
+        if (!addForm) return;
+        addForm.querySelectorAll('.error-username, .error-email, .error-password1, .error-password2').forEach(function (el) {
+            el.textContent = '';
+            el.classList.add('hidden');
+        });
+    }
+
+    document.querySelectorAll('[data-user-add-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (addForm) addForm.reset();
+            clearErrors();
+            if (addModal) addModal.classList.remove('hidden');
+        });
+    });
+
+    document.querySelectorAll('[data-user-add-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (addModal) addModal.classList.add('hidden');
+        });
+    });
+
+    if (addModal) {
+        addModal.addEventListener('click', function (e) {
+            if (e.target === addModal) addModal.classList.add('hidden');
+        });
+    }
+
+    if (addForm) {
+        addForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            clearErrors();
+
+            const formData = new FormData(addForm);
+
+            try {
+                const res = await fetch('{% url "warranty:user_create" %}', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: formData,
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    addModal.classList.add('hidden');
+                    showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 700);
+                } else {
+                    if (data.errors) {
+                        Object.keys(data.errors).forEach(function (field) {
+                            const el = addForm.querySelector('.error-' + field);
+                            if (el) {
+                                el.textContent = data.errors[field].join(' ');
+                                el.classList.remove('hidden');
+                            }
+                        });
+                    }
+                    if (data.error) {
+                        showToast(data.error, 'error');
+                    } else {
+                        showToast('Please fix the errors.', 'error');
+                    }
+                }
+            } catch (err) {
+                showToast('Something went wrong.', 'error');
+            }
+        });
+    }
+
+    // ============ DELETE USER ============
+    const deleteModal = document.getElementById('user-delete-modal');
+    let deletePk = null;
+
+    document.querySelectorAll('[data-user-delete]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            deletePk = btn.getAttribute('data-user-delete');
+            document.getElementById('delete-user-name').textContent = btn.getAttribute('data-user-name');
+            if (deleteModal) deleteModal.classList.remove('hidden');
+        });
+    });
+
+    document.querySelectorAll('[data-user-delete-cancel]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (deleteModal) deleteModal.classList.add('hidden');
+            deletePk = null;
+        });
+    });
+
+    const confirmDeleteBtn = document.getElementById('confirm-user-delete-btn');
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', async function () {
+            if (!deletePk) return;
+            try {
+                const res = await fetch('/users/' + deletePk + '/delete/', {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCsrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                const data = await res.json();
+                if (data.success) {
+                    if (deleteModal) deleteModal.classList.add('hidden');
+                    showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 700);
+                } else {
+                    showToast(data.error || 'Delete failed.', 'error');
+                }
+            } catch (err) {
+                showToast('Something went wrong.', 'error');
+            }
+        });
+    }
+
+    if (deleteModal) {
+        deleteModal.addEventListener('click', function (e) {
+            if (e.target === deleteModal) {
+                deleteModal.classList.add('hidden');
+                deletePk = null;
+            }
+        });
+    }
+})();
+</script>
+{% endblock %}

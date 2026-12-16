@@ -56,7 +56,7 @@
         </div>
     </div>
 
-    <!-- Track-wise Tabs (scrollable on mobile) -->
+    <!-- Track-wise Tabs -->
     <div class="overflow-x-auto pb-1 mb-4 -mx-4 px-4 md:mx-0 md:px-0">
         <div class="flex items-center gap-2 text-sm min-w-max">
             <a href="?{% if query %}q={{ query }}{% endif %}"
@@ -118,7 +118,7 @@
         </form>
     </div>
 
-    <!-- Table (responsive) -->
+    <!-- Table -->
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
         {% if page_obj.object_list %}
         <div class="overflow-x-auto">
@@ -167,10 +167,11 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex items-center gap-1.5 md:gap-2">
-                                <!-- Track (eye) -->
+                                <!-- View Details -->
                                 <button type="button"
-                                        data-dispatch-track="{{ d.pk }}"
-                                        title="Track"
+                                        data-dispatch-view="{{ d.pk }}"
+                                        title="View Details"
+                                        aria-label="View Details"
                                         class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition
                                                dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -181,9 +182,25 @@
                                     </svg>
                                 </button>
 
+                                <!-- Track -->
+                                <button type="button"
+                                        data-dispatch-track="{{ d.pk }}"
+                                        title="Track Dispatch"
+                                        aria-label="Track Dispatch"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
+                                               dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                </button>
+
                                 <!-- Print Slip -->
                                 <a href="{% url 'warranty:dispatch_slip' d.pk %}"
                                    title="Print Slips"
+                                   aria-label="Print Slips"
                                    class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
                                           dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -197,6 +214,7 @@
                                         data-dispatch-delete="{{ d.pk }}"
                                         data-dispatch-name="{{ d.dispatch_number }}"
                                         title="Delete Dispatch"
+                                        aria-label="Delete Dispatch"
                                         class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition
                                                dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -371,6 +389,34 @@
     </div>
 </div>
 
+<!-- ============================================================ -->
+<!-- VIEW DETAILS MODAL — Supplier-wise -->
+<!-- ============================================================ -->
+<div id="dispatch-view-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-3xl w-full max-h-full flex flex-col">
+        <div class="flex items-start gap-3 p-4 md:p-6 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
+            <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Dispatch Details</h3>
+                <p id="view-number" class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">—</p>
+            </div>
+            <button type="button" data-view-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        <div id="view-details-body" class="overflow-y-auto p-4 md:p-6"></div>
+    </div>
+</div>
+
 <div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
 {% endblock %}
 
@@ -378,7 +424,6 @@
 <script>
 (function () {
     'use strict';
-    console.log('Dispatch List JS loaded');
 
     // ============ TOAST ============
     function showToast(message, type) {
@@ -469,23 +514,49 @@
         }
     });
 
-    // ============ TRACK MODAL (Supplier-wise) ============
+    // ============ SHARED: ADVANCE SUPPLIER (function declaration — hoisted) ============
+    async function advanceSupplier(dispatchPk, supplierPk, newSerial, isReplaced) {
+        try {
+            const formData = new FormData();
+            if (newSerial) formData.append('new_serial', newSerial);
+            if (isReplaced) formData.append('is_replaced', 'on');
+
+            const res = await fetch('/dispatch/' + dispatchPk + '/supplier/' + supplierPk + '/advance/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData,
+            });
+            const data = await res.json();
+            if (data.success) {
+                replaceModal.classList.add('hidden');
+                trackModal.classList.add('hidden');
+                showToast(data.message, 'success');
+                setTimeout(() => window.location.reload(), 700);
+            } else {
+                showToast(data.error || 'Failed.', 'error');
+            }
+        } catch (err) {
+            console.error('Advance error:', err);
+            showToast('Something went wrong.', 'error');
+        }
+    }
+
+    // ============ TRACK MODAL ============
     const trackModal = document.getElementById('dispatch-track-modal');
     const replaceModal = document.getElementById('replace-serial-modal');
     const replaceForm = document.getElementById('replace-serial-form');
 
-    const itemSteps = ['Pending', 'Courier', 'Supplier Rec.', 'To Shop', 'Delivered'];
+    // Track flow: 4 steps (customer_delivered controlled via Warranty list)
+    const itemSteps = ['Pending', 'Courier', 'Supplier Rec.', 'To Shop'];
     const itemStepColors = {
         1: 'bg-slate-500',
         2: 'bg-blue-600',
         3: 'bg-amber-600',
         4: 'bg-teal-600',
-        5: 'bg-emerald-600',
     };
 
     let currentDispatchPk = null;
     let currentSupplierPk = null;
-    let currentSupplierName = null;
 
     document.querySelectorAll('[data-dispatch-track]').forEach(function (btn) {
         btn.addEventListener('click', async function () {
@@ -503,7 +574,6 @@
                 }
 
                 const data = await res.json();
-
                 if (!data.success) {
                     showToast('Invalid response.', 'error');
                     return;
@@ -518,7 +588,7 @@
                 data.groups.forEach(function (g) {
                     const step = g.status_step;
 
-                    // Timeline HTML
+                    // Timeline
                     let timeline = '<div class="flex items-center justify-between mb-3 overflow-x-auto pb-1">';
                     itemSteps.forEach(function (label, i) {
                         const num = i + 1;
@@ -537,7 +607,7 @@
                     });
                     timeline += '</div>';
 
-                    // Items HTML
+                    // Items
                     let itemsHtml = '<div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-1">';
                     g.items.forEach(function (it) {
                         itemsHtml += '<div class="flex flex-col sm:flex-row sm:justify-between text-xs gap-0.5">' +
@@ -580,7 +650,7 @@
 
                 trackModal.classList.remove('hidden');
 
-                // Attach supplier advance handlers
+                // Supplier advance handlers
                 document.querySelectorAll('[data-supplier-advance]').forEach(function (b) {
                     b.addEventListener('click', function () {
                         const pk2 = b.getAttribute('data-dispatch-pk');
@@ -590,7 +660,6 @@
 
                         currentDispatchPk = pk2;
                         currentSupplierPk = spk;
-                        currentSupplierName = spname;
 
                         if (nextStatus === 'supplier_to_shop') {
                             document.getElementById('replace-supplier-name').textContent = spname;
@@ -650,32 +719,128 @@
         advanceSupplier(currentDispatchPk, currentSupplierPk, isReplaced ? newSerial : '', isReplaced);
     });
 
-    // ============ ADVANCE SUPPLIER ============
-    async function advanceSupplier(dispatchPk, supplierPk, newSerial, isReplaced) {
-        try {
-            const formData = new FormData();
-            if (newSerial) formData.append('new_serial', newSerial);
-            if (isReplaced) formData.append('is_replaced', 'on');
+    // ============ VIEW DETAILS MODAL ============
+    const viewModal = document.getElementById('dispatch-view-modal');
+    const viewBody = document.getElementById('view-details-body');
 
-            const res = await fetch('/dispatch/' + dispatchPk + '/supplier/' + supplierPk + '/advance/', {
-                method: 'POST',
-                headers: { 'X-CSRFToken': getCsrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
-                body: formData,
-            });
-            const data = await res.json();
-            if (data.success) {
-                replaceModal.classList.add('hidden');
-                trackModal.classList.add('hidden');
-                showToast(data.message, 'success');
-                setTimeout(() => window.location.reload(), 700);
-            } else {
-                showToast(data.error || 'Failed.', 'error');
+    document.querySelectorAll('[data-dispatch-view]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const pk = btn.getAttribute('data-dispatch-view');
+            viewBody.innerHTML = '<p class="text-center py-8 text-slate-500">Loading…</p>';
+            viewModal.classList.remove('hidden');
+
+            try {
+                const res = await fetch('/dispatch/' + pk + '/detail-json/', {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const data = await res.json();
+
+                if (!data.success) {
+                    viewBody.innerHTML = '<p class="text-center py-8 text-rose-600">Failed to load.</p>';
+                    return;
+                }
+
+                const d = data.dispatch;
+                document.getElementById('view-number').textContent = d.number + ' — ' + d.courier;
+
+                let html = '';
+
+                // Info grid
+                html += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">';
+                html += '<div><p class="text-slate-500 uppercase text-[10px]">Dispatch No.</p><p class="font-mono font-semibold text-slate-800 dark:text-white">' + escapeHtml(d.number) + '</p></div>';
+                html += '<div><p class="text-slate-500 uppercase text-[10px]">Courier</p><p class="text-slate-800 dark:text-white">' + escapeHtml(d.courier) + '</p></div>';
+                if (d.tracking) {
+                    html += '<div><p class="text-slate-500 uppercase text-[10px]">Tracking</p><p class="font-mono text-slate-800 dark:text-white">' + escapeHtml(d.tracking) + '</p></div>';
+                }
+                html += '<div><p class="text-slate-500 uppercase text-[10px]">Date</p><p class="text-slate-800 dark:text-white">' + escapeHtml(d.date) + '</p></div>';
+                html += '<div><p class="text-slate-500 uppercase text-[10px]">Status</p><p class="text-slate-800 dark:text-white">' + escapeHtml(d.status_display) + '</p></div>';
+                html += '</div>';
+
+                // Supplier-wise tables
+                data.groups.forEach(function (g, idx) {
+                    html += '<div class="mt-4">';
+                    html += '<h4 class="font-bold text-sm text-slate-800 dark:text-white mb-1">' + (idx + 1) + '. ' + escapeHtml(g.supplier_name) + '</h4>';
+                    if (g.supplier_phone) {
+                        html += '<p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Phone: ' + escapeHtml(g.supplier_phone) + '</p>';
+                    }
+
+                    html += '<table class="w-full text-xs border border-slate-300 dark:border-slate-700">';
+                    html += '<thead class="bg-slate-100 dark:bg-slate-800">';
+                    html += '<tr>';
+                    html += '<th class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 w-8">#</th>';
+                    html += '<th class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-left">Product / Serial</th>';
+                    html += '<th class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-left">Problem</th>';
+                    html += '<th class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-left">Customer</th>';
+                    html += '<th class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-right w-12">Qty</th>';
+                    html += '</tr>';
+                    html += '</thead>';
+                    html += '<tbody>';
+
+                    g.items.forEach(function (it, i) {
+                        html += '<tr>';
+                        html += '<td class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-center">' + (i + 1) + '</td>';
+                        html += '<td class="px-2 py-1.5 border border-slate-300 dark:border-slate-700">';
+                        html += '<p class="font-medium text-slate-800 dark:text-white">' + escapeHtml(it.product) + '</p>';
+                        if (it.is_replaced && it.new_serial) {
+                            html += '<p class="text-[10px] font-mono"><span class="text-slate-400 line-through">' + escapeHtml(it.serial) + '</span> → <span class="text-emerald-600">' + escapeHtml(it.new_serial) + '</span></p>';
+                        } else {
+                            html += '<p class="text-[10px] text-slate-500 font-mono">' + escapeHtml(it.serial) + '</p>';
+                        }
+                        html += '</td>';
+                        html += '<td class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300">' + escapeHtml(it.problem || '—') + '</td>';
+                        html += '<td class="px-2 py-1.5 border border-slate-300 dark:border-slate-700">';
+                        html += '<p class="text-slate-800 dark:text-white">' + escapeHtml(it.customer) + '</p>';
+                        html += '<p class="text-[10px] text-slate-500">' + escapeHtml(it.phone) + '</p>';
+                        html += '</td>';
+                        html += '<td class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-right font-semibold">' + it.qty + '</td>';
+                        html += '</tr>';
+                    });
+
+                    html += '</tbody>';
+                    html += '<tfoot>';
+                    html += '<tr class="bg-slate-50 dark:bg-slate-800 font-semibold">';
+                    html += '<td colspan="4" class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-right">Total Qty</td>';
+                    html += '<td class="px-2 py-1.5 border border-slate-300 dark:border-slate-700 text-right">' + g.total_qty + '</td>';
+                    html += '</tr>';
+                    html += '</tfoot>';
+                    html += '</table>';
+                    html += '</div>';
+                });
+
+                // Grand total
+                html += '<div class="mt-4 text-right text-sm font-bold text-slate-800 dark:text-white">Grand Total: ' + d.total_qty + ' qty</div>';
+
+                viewBody.innerHTML = html;
+
+            } catch (err) {
+                console.error('View error:', err);
+                viewBody.innerHTML = '<p class="text-center py-8 text-rose-600">Something went wrong.</p>';
             }
-        } catch (err) {
-            console.error('Advance error:', err);
-            showToast('Something went wrong.', 'error');
+        });
+    });
+
+    document.querySelectorAll('[data-view-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            viewModal.classList.add('hidden');
+        });
+    });
+
+    viewModal.addEventListener('click', function (e) {
+        if (e.target === viewModal) {
+            viewModal.classList.add('hidden');
         }
-    }
+    });
+
+    // ============ ESC KEY TO CLOSE MODALS ============
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            [trackModal, replaceModal, viewModal, deleteModal].forEach(function (m) {
+                if (m && !m.classList.contains('hidden')) {
+                    m.classList.add('hidden');
+                }
+            });
+        }
+    });
 
 })();
 </script>

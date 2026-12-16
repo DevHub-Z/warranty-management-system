@@ -3,8 +3,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
+
 from warranty.forms import SupplierForm
 from warranty.models import Supplier
+from warranty.views.activity_views import log_activity
 
 
 @login_required
@@ -39,6 +41,15 @@ def supplier_add(request):
         form = SupplierForm(request.POST)
         if form.is_valid():
             supplier = form.save()
+
+            log_activity(
+                request.user,
+                'supplier_add',
+                f"Added supplier {supplier.name}",
+                'Supplier',
+                supplier.pk,
+            )
+
             messages.success(request, f"Supplier '{supplier.name}' added successfully.")
             return redirect('warranty:supplier_list')
         else:
@@ -56,7 +67,16 @@ def supplier_edit(request, pk):
     if request.method == 'POST':
         form = SupplierForm(request.POST, instance=supplier)
         if form.is_valid():
-            form.save()
+            supplier = form.save()
+
+            log_activity(
+                request.user,
+                'supplier_update',
+                f"Updated supplier {supplier.name}",
+                'Supplier',
+                supplier.pk,
+            )
+
             messages.success(request, f"Supplier '{supplier.name}' updated.")
             return redirect('warranty:supplier_list')
         else:
@@ -74,7 +94,15 @@ def supplier_delete(request, pk):
     if request.method == 'POST':
         name = supplier.name
         supplier.delete()
+
+        log_activity(
+            request.user,
+            'supplier_delete',
+            f"Deleted supplier {name}",
+            'Supplier',
+            pk,
+        )
+
         messages.success(request, f"Supplier '{name}' deleted.")
         return redirect('warranty:supplier_list')
     return render(request, 'warranty/supplier_confirm_delete.html', {'supplier': supplier})
-
