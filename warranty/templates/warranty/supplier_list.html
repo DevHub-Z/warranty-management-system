@@ -89,16 +89,18 @@
                                     </svg>
                                 </a>
 
-                                <!-- Delete -->
-                                <a href="{% url 'warranty:supplier_delete' supplier.pk %}"
-                                   title="Delete Supplier"
-                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition
-                                          dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50">
+                                <!-- ✅ Delete — now a button that opens modal -->
+                                <button type="button"
+                                        data-supplier-delete="{{ supplier.pk }}"
+                                        data-supplier-name="{{ supplier.name }}"
+                                        title="Delete Supplier"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition
+                                               dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                     </svg>
-                                </a>
+                                </button>
                             </div>
                         </td>
                     </tr>
@@ -147,4 +149,155 @@
         {% endif %}
     </div>
 </div>
+
+<!-- ============================================================ -->
+<!-- DELETE CONFIRMATION MODAL -->
+<!-- ============================================================ -->
+<div id="supplier-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
+
+        <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+        </div>
+
+        <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Delete Supplier?</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-1">
+            Are you sure you want to delete
+        </p>
+        <p class="text-sm font-semibold text-slate-800 dark:text-white mb-6">
+            <span id="supplier-delete-name">—</span>?
+        </p>
+        <p class="text-xs text-rose-600 dark:text-rose-400 mb-6">
+            This action cannot be undone.
+        </p>
+
+        <div class="flex items-center justify-center gap-3">
+            <button type="button" id="supplier-delete-cancel"
+                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                Cancel
+            </button>
+            <button type="button" id="supplier-delete-confirm"
+                class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+                Yes, Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    // ============ TOAST ============
+    function showToast(message, type) {
+        type = type || 'success';
+        const colors = {
+            success: 'bg-emerald-600 text-white',
+            error: 'bg-rose-600 text-white',
+            info: 'bg-indigo-600 text-white',
+        };
+        const t = document.createElement('div');
+        t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
+        t.textContent = message;
+        document.getElementById('toast-container').appendChild(t);
+        setTimeout(() => {
+            t.style.opacity = '0';
+            t.style.transform = 'translateX(100%)';
+            setTimeout(() => t.remove(), 300);
+        }, 3000);
+    }
+
+    function getCsrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    // ============ DELETE MODAL ============
+    const deleteModal = document.getElementById('supplier-delete-modal');
+    const deleteNameEl = document.getElementById('supplier-delete-name');
+    let deletePk = null;
+
+    // Open modal on trash button click
+    document.querySelectorAll('[data-supplier-delete]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            deletePk = btn.getAttribute('data-supplier-delete');
+            deleteNameEl.textContent = btn.getAttribute('data-supplier-name') || 'this supplier';
+            deleteModal.classList.remove('hidden');
+        });
+    });
+
+    // Cancel
+    document.getElementById('supplier-delete-cancel').addEventListener('click', function () {
+        deleteModal.classList.add('hidden');
+        deletePk = null;
+    });
+
+    // Backdrop click closes modal
+    deleteModal.addEventListener('click', function (e) {
+        if (e.target === deleteModal) {
+            deleteModal.classList.add('hidden');
+            deletePk = null;
+        }
+    });
+
+    // Confirm delete → AJAX POST
+    document.getElementById('supplier-delete-confirm').addEventListener('click', async function () {
+        if (!deletePk) return;
+
+        const btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Deleting...';
+
+        try {
+            const res = await fetch('/suppliers/' + deletePk + '/delete/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+
+            // Response may be JSON or redirect — try JSON first
+            let data = null;
+            try { data = await res.json(); } catch (e) { /* not JSON */ }
+
+            if (data && data.success) {
+                deleteModal.classList.add('hidden');
+                showToast(data.message || 'Supplier deleted successfully.', 'success');
+                setTimeout(() => window.location.reload(), 600);
+            } else if (data && data.error) {
+                showToast(data.error, 'error');
+                btn.disabled = false;
+                btn.textContent = 'Yes, Delete';
+            } else {
+                // Redirect happened — probably deleted successfully
+                deleteModal.classList.add('hidden');
+                showToast('Supplier deleted.', 'success');
+                setTimeout(() => window.location.reload(), 600);
+            }
+        } catch (err) {
+            console.error('Delete error:', err);
+            showToast('Something went wrong.', 'error');
+            btn.disabled = false;
+            btn.textContent = 'Yes, Delete';
+        }
+    });
+
+    // ESC closes modal
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !deleteModal.classList.contains('hidden')) {
+            deleteModal.classList.add('hidden');
+            deletePk = null;
+        }
+    });
+})();
+</script>
 {% endblock %}

@@ -1,19 +1,27 @@
+# warranty/views/supplier_views.py
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import IntegrityError
 from django.db.models import Q
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 
 from warranty.forms import SupplierForm
 from warranty.models import Supplier
 from warranty.views.activity_views import log_activity
 
 
+# ============================================================
+# SUPPLIER LIST
+# ============================================================
 @login_required
 def supplier_list(request):
     """List all suppliers with search and pagination."""
     query = request.GET.get('q', '').strip()
-    suppliers = Supplier.objects.all()
+    suppliers = Supplier.objects.all().order_by('name')
 
     if query:
         suppliers = suppliers.filter(
@@ -34,6 +42,9 @@ def supplier_list(request):
     return render(request, 'warranty/supplier_list.html', context)
 
 
+# ============================================================
+# SUPPLIER ADD
+# ============================================================
 @login_required
 def supplier_add(request):
     """Create a new supplier."""
@@ -60,10 +71,14 @@ def supplier_add(request):
     return render(request, 'warranty/supplier_add.html', {'form': form, 'is_edit': False})
 
 
+# ============================================================
+# SUPPLIER EDIT
+# ============================================================
 @login_required
 def supplier_edit(request, pk):
     """Edit an existing supplier."""
     supplier = get_object_or_404(Supplier, pk=pk)
+
     if request.method == 'POST':
         form = SupplierForm(request.POST, instance=supplier)
         if form.is_valid():
@@ -84,40 +99,45 @@ def supplier_edit(request, pk):
     else:
         form = SupplierForm(instance=supplier)
 
-    return render(request, 'warranty/supplier_add.html', {'form': form, 'is_edit': True, 'supplier': supplier})
+    return render(request, 'warranty/supplier_add.html', {
+        'form': form,
+        'is_edit': True,
+        'supplier': supplier,
+    })
 
 
+# ============================================================
+# SUPPLIER DELETE — AJAX
+# ============================================================
 @login_required
+@require_POST
 def supplier_delete(request, pk):
-    """Delete a supplier."""
+    """Delete a supplier via AJAX."""
     supplier = get_object_or_404(Supplier, pk=pk)
-    if request.method == 'POST':
-        name = supplier.name
+    name = supplier.name
+
+    try:
         supplier.delete()
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)}, status=400)
 
-        log_activity(
-            request.user,
-            'supplier_delete',
-            f"Deleted supplier {name}",
-            'Supplier',
-            pk,
-        )
+    log_activity(
+        request.user,
+        'supplier_delete',
+        f"Deleted supplier {name}",
+        'Supplier',
+        pk,
+    )
 
-        messages.success(request, f"Supplier '{name}' deleted.")
-        return redirect('warranty:supplier_list')
-    return render(request, 'warranty/supplier_confirm_delete.html', {'supplier': supplier})
-
-# warranty/views/warranty_list_views.py
-# (উপরের import গুলো আগের মতোই — শুধু pos.models import বাদ)
-
-from django.http import JsonResponse
-from django.views.decorators.http import require_POST
-from django.contrib.auth.decorators import login_required
-from django.db import IntegrityError
-
-from warranty.models import Supplier
+    return JsonResponse({
+        'success': True,
+        'message': f"Supplier '{name}' deleted.",
+    })
 
 
+# ============================================================
+# QUICK ADD SUPPLIER — AJAX (from approve modal)
+# ============================================================
 @login_required
 @require_POST
 def quick_add_supplier(request):
