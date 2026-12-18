@@ -299,19 +299,20 @@
 </div>
 
 <!-- ============================================================ -->
-<!-- TRACK MODAL — Supplier-wise -->
+<!-- TRACK MODAL — Dynamic (supplier info + products table + timeline) -->
 <!-- ============================================================ -->
-<div id="dispatch-track-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
-    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-2xl w-full p-4 md:p-6 max-h-[90vh] overflow-y-auto">
+<div id="dispatch-track-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-full flex flex-col">
 
-        <div class="flex items-start gap-3 mb-4">
+        <!-- Modal Header — shop name + dispatch number -->
+        <div class="flex items-start gap-3 p-4 md:p-6 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
             <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center flex-shrink-0">
                 <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
             </div>
             <div class="flex-1 min-w-0">
-                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Track Dispatch</h3>
+                <h3 id="track-shop-name" class="text-lg font-semibold text-slate-800 dark:text-white truncate">—</h3>
                 <p id="track-number" class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">—</p>
             </div>
             <button type="button" data-track-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
@@ -321,7 +322,8 @@
             </button>
         </div>
 
-        <div id="track-suppliers" class="space-y-4"></div>
+        <!-- Modal Body -->
+        <div id="track-suppliers" class="overflow-y-auto p-4 md:p-6 space-y-4"></div>
     </div>
 </div>
 
@@ -390,7 +392,7 @@
 </div>
 
 <!-- ============================================================ -->
-<!-- VIEW DETAILS MODAL — Supplier-wise -->
+<!-- VIEW DETAILS MODAL — Supplier-wise (shop name at top) -->
 <!-- ============================================================ -->
 <div id="dispatch-view-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6">
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-3xl w-full max-h-full flex flex-col">
@@ -404,7 +406,8 @@
                 </svg>
             </div>
             <div class="flex-1 min-w-0">
-                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Dispatch Details</h3>
+                <!-- ✅ Shop name at top -->
+                <h3 id="view-shop-name" class="text-lg font-semibold text-slate-800 dark:text-white truncate">—</h3>
                 <p id="view-number" class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">—</p>
             </div>
             <button type="button" data-view-close class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
@@ -456,6 +459,9 @@
             return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
         });
     }
+
+    // ✅ Shop name from Django (passed from view)
+    const SHOP_NAME = "{{ shop.name|default:'My Shop'|escapejs }}";
 
     // ============ EXPORT DROPDOWN ============
     const exportBtn = document.getElementById('export-btn');
@@ -514,7 +520,178 @@
         }
     });
 
-    // ============ SHARED: ADVANCE SUPPLIER (function declaration — hoisted) ============
+    // ============ TRACK MODAL ============
+    const trackModal = document.getElementById('dispatch-track-modal');
+    const replaceModal = document.getElementById('replace-serial-modal');
+    const replaceForm = document.getElementById('replace-serial-form');
+
+    const itemSteps = ['Pending', 'Courier', 'Supplier Rec.', 'To Shop'];
+    const itemStepColors = {
+        1: 'bg-slate-500',
+        2: 'bg-blue-600',
+        3: 'bg-amber-600',
+        4: 'bg-teal-600',
+    };
+
+    let currentDispatchPk = null;
+    let currentSupplierPk = null;
+
+    // ✅ Load & render track modal for a dispatch (reusable — no page reload)
+    async function loadTrack(pk) {
+        currentDispatchPk = pk;
+        try {
+            const res = await fetch('/dispatch/' + pk + '/track/', {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            });
+
+            if (!res.ok) {
+                showToast('Failed to load track data (HTTP ' + res.status + ').', 'error');
+                return false;
+            }
+            const data = await res.json();
+            if (!data.success) {
+                showToast('Invalid response.', 'error');
+                return false;
+            }
+
+            const d = data.dispatch;
+            document.getElementById('track-shop-name').textContent = SHOP_NAME;
+            document.getElementById('track-number').textContent = d.number + ' — ' + d.courier;
+
+            const container = document.getElementById('track-suppliers');
+            container.innerHTML = '';
+
+            data.groups.forEach(function (g) {
+                const step = g.status_step;
+
+                // ====== SUPPLIER INFO ======
+                let html = '';
+                html += '<div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">';
+
+                // Supplier header
+                html += '<div class="bg-slate-50 dark:bg-slate-800 px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700">';
+                html += '<div class="min-w-0">';
+                html += '<p class="font-semibold text-slate-800 dark:text-white text-sm truncate">' + escapeHtml(g.supplier_name) + '</p>';
+                if (g.supplier_phone) {
+                    html += '<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">📞 ' + escapeHtml(g.supplier_phone) + '</p>';
+                }
+                html += '</div>';
+                html += '<span class="px-2.5 py-1 text-[10px] font-semibold rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 flex-shrink-0 whitespace-nowrap">' + escapeHtml(g.status_display || '—') + '</span>';
+                html += '</div>';
+
+                // ====== PRODUCTS TABLE ======
+                html += '<div class="overflow-x-auto">';
+                html += '<table class="w-full text-xs">';
+                html += '<thead class="bg-slate-50 dark:bg-slate-800/50">';
+                html += '<tr>';
+                html += '<th class="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 w-8">#</th>';
+                html += '<th class="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">Product / Serial</th>';
+                html += '<th class="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">Customer</th>';
+                html += '<th class="px-3 py-2 text-left font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">Invoice</th>';
+                html += '<th class="px-3 py-2 text-right font-semibold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700 w-12">Qty</th>';
+                html += '</tr>';
+                html += '</thead>';
+                html += '<tbody class="divide-y divide-slate-100 dark:divide-slate-800">';
+                g.items.forEach(function (it, i) {
+                    html += '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">';
+                    html += '<td class="px-3 py-2 text-slate-500 dark:text-slate-400">' + (i + 1) + '</td>';
+                    html += '<td class="px-3 py-2">';
+                    html += '<p class="font-medium text-slate-800 dark:text-white">' + escapeHtml(it.product) + '</p>';
+                    if (it.is_replaced && it.new_serial) {
+                        html += '<p class="text-[10px] font-mono mt-0.5"><span class="text-slate-400 line-through">' + escapeHtml(it.serial) + '</span> → <span class="text-emerald-600 dark:text-emerald-400 font-semibold">' + escapeHtml(it.new_serial) + '</span></p>';
+                    } else {
+                        html += '<p class="text-[10px] text-slate-500 dark:text-slate-400 font-mono mt-0.5">' + escapeHtml(it.serial) + '</p>';
+                    }
+                    html += '</td>';
+                    html += '<td class="px-3 py-2">';
+                    html += '<p class="text-slate-700 dark:text-slate-300">' + escapeHtml(it.customer) + '</p>';
+                    html += '<p class="text-[10px] text-slate-500">' + escapeHtml(it.phone) + '</p>';
+                    html += '</td>';
+                    html += '<td class="px-3 py-2 text-slate-500 dark:text-slate-400 font-mono text-[10px]">' + escapeHtml(it.invoice) + '</td>';
+                    html += '<td class="px-3 py-2 text-right font-semibold text-slate-700 dark:text-slate-300">' + it.qty + '</td>';
+                    html += '</tr>';
+                });
+                html += '</tbody>';
+                html += '<tfoot class="bg-slate-50 dark:bg-slate-800/50">';
+                html += '<tr>';
+                html += '<td colspan="4" class="px-3 py-2 text-right text-xs font-semibold text-slate-600 dark:text-slate-300">Total Qty</td>';
+                html += '<td class="px-3 py-2 text-right text-xs font-bold text-slate-800 dark:text-white">' + g.total_qty + '</td>';
+                html += '</tr>';
+                html += '</tfoot>';
+                html += '</table>';
+                html += '</div>';
+
+                // ====== TIMELINE ======
+                html += '<div class="p-4 border-t border-slate-200 dark:border-slate-700">';
+                html += '<p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-3">📍 Tracking Progress</p>';
+                html += '<div class="flex items-center justify-between overflow-x-auto pb-2">';
+                itemSteps.forEach(function (label, i) {
+                    const num = i + 1;
+                    const isDone = num <= step;
+                    const bg = isDone ? (itemStepColors[num] || 'bg-slate-500') : 'bg-slate-200 dark:bg-slate-700';
+                    const textColor = isDone ? 'text-white' : 'text-slate-500';
+                    html += '<div class="flex flex-col items-center flex-1 min-w-[70px]">';
+                    html += '<div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold ' + bg + ' ' + textColor + '">' + (num < step ? '✓' : num) + '</div>';
+                    html += '<p class="text-[10px] mt-1.5 text-center leading-tight ' + (isDone ? 'text-slate-800 dark:text-white font-semibold' : 'text-slate-400') + '">' + label + '</p>';
+                    html += '</div>';
+                    if (i < itemSteps.length - 1) {
+                        html += '<div class="flex-1 h-1 min-w-[20px] ' + (num < step ? (itemStepColors[num] || 'bg-slate-500') : 'bg-slate-200 dark:bg-slate-700') + '"></div>';
+                    }
+                });
+                html += '</div>';
+
+                // ====== ACTION BUTTON ======
+                if (g.can_advance) {
+                    if (g.needs_replace_form) {
+                        html += '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="supplier_to_shop" class="mt-4 w-full px-3 py-2 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition">→ Supplier to Shop (Replace?)</button>';
+                    } else {
+                        const nextLabel = g.next_status_display || 'Advance';
+                        html += '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="' + escapeHtml(g.next_status || '') + '" class="mt-4 w-full px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">→ ' + escapeHtml(nextLabel) + '</button>';
+                    }
+                } else {
+                    html += '<div class="mt-4 text-sm text-center text-emerald-600 dark:text-emerald-400 font-semibold py-2 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg">✅ Fully Delivered</div>';
+                }
+
+                html += '</div>'; // end timeline
+                html += '</div>'; // end card
+
+                container.insertAdjacentHTML('beforeend', html);
+            });
+
+            // Attach advance handlers
+            container.querySelectorAll('[data-supplier-advance]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    const pk2 = b.getAttribute('data-dispatch-pk');
+                    const spk = b.getAttribute('data-supplier-pk');
+                    const spname = b.getAttribute('data-supplier-name');
+                    const nextStatus = b.getAttribute('data-next-status');
+
+                    currentDispatchPk = pk2;
+                    currentSupplierPk = spk;
+
+                    if (nextStatus === 'supplier_to_shop') {
+                        document.getElementById('replace-supplier-name').textContent = spname;
+                        document.getElementById('is_replaced').checked = false;
+                        document.getElementById('new-serial-section').classList.add('hidden');
+                        document.getElementById('new_serial').value = '';
+                        document.getElementById('new-serial-error').classList.add('hidden');
+                        replaceModal.classList.remove('hidden');
+                    } else {
+                        advanceSupplier(pk2, spk, '', false);
+                    }
+                });
+            });
+
+            trackModal.classList.remove('hidden');
+            return true;
+        } catch (err) {
+            console.error('Track error:', err);
+            showToast('Failed to load track info.', 'error');
+            return false;
+        }
+    }
+
+    // ✅ Advance supplier — NO page reload, just re-render the track modal
     async function advanceSupplier(dispatchPk, supplierPk, newSerial, isReplaced) {
         try {
             const formData = new FormData();
@@ -529,9 +706,9 @@
             const data = await res.json();
             if (data.success) {
                 replaceModal.classList.add('hidden');
-                trackModal.classList.add('hidden');
                 showToast(data.message, 'success');
-                setTimeout(() => window.location.reload(), 700);
+                // ✅ Re-load track modal in place (no close, no reload)
+                await loadTrack(dispatchPk);
             } else {
                 showToast(data.error || 'Failed.', 'error');
             }
@@ -541,143 +718,9 @@
         }
     }
 
-    // ============ TRACK MODAL ============
-    const trackModal = document.getElementById('dispatch-track-modal');
-    const replaceModal = document.getElementById('replace-serial-modal');
-    const replaceForm = document.getElementById('replace-serial-form');
-
-    // Track flow: 4 steps (customer_delivered controlled via Warranty list)
-    const itemSteps = ['Pending', 'Courier', 'Supplier Rec.', 'To Shop'];
-    const itemStepColors = {
-        1: 'bg-slate-500',
-        2: 'bg-blue-600',
-        3: 'bg-amber-600',
-        4: 'bg-teal-600',
-    };
-
-    let currentDispatchPk = null;
-    let currentSupplierPk = null;
-
     document.querySelectorAll('[data-dispatch-track]').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-            const pk = btn.getAttribute('data-dispatch-track');
-            currentDispatchPk = pk;
-
-            try {
-                const res = await fetch('/dispatch/' + pk + '/track/', {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                });
-
-                if (!res.ok) {
-                    showToast('Failed to load track data (HTTP ' + res.status + ').', 'error');
-                    return;
-                }
-
-                const data = await res.json();
-                if (!data.success) {
-                    showToast('Invalid response.', 'error');
-                    return;
-                }
-
-                const d = data.dispatch;
-                document.getElementById('track-number').textContent = d.number + ' — ' + d.courier;
-
-                const container = document.getElementById('track-suppliers');
-                container.innerHTML = '';
-
-                data.groups.forEach(function (g) {
-                    const step = g.status_step;
-
-                    // Timeline
-                    let timeline = '<div class="flex items-center justify-between mb-3 overflow-x-auto pb-1">';
-                    itemSteps.forEach(function (label, i) {
-                        const num = i + 1;
-                        const isDone = num <= step;
-                        const bg = isDone ? (itemStepColors[num] || 'bg-slate-500') : 'bg-slate-200 dark:bg-slate-700';
-                        const textColor = isDone ? 'text-white' : 'text-slate-500';
-                        timeline += '<div class="flex flex-col items-center flex-1 min-w-[60px]">' +
-                            '<div class="w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold ' + bg + ' ' + textColor + '">' +
-                            (num < step ? '✓' : num) +
-                            '</div>' +
-                            '<p class="text-[9px] mt-1 text-center leading-tight ' + (isDone ? 'text-slate-800 dark:text-white font-medium' : 'text-slate-400') + '">' + label + '</p>' +
-                            '</div>';
-                        if (i < itemSteps.length - 1) {
-                            timeline += '<div class="flex-1 h-0.5 ' + (num < step ? (itemStepColors[num] || 'bg-slate-500') : 'bg-slate-200 dark:bg-slate-700') + '"></div>';
-                        }
-                    });
-                    timeline += '</div>';
-
-                    // Items
-                    let itemsHtml = '<div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 space-y-1">';
-                    g.items.forEach(function (it) {
-                        itemsHtml += '<div class="flex flex-col sm:flex-row sm:justify-between text-xs gap-0.5">' +
-                            '<span class="text-slate-700 dark:text-slate-300"><strong>' + escapeHtml(it.product) + '</strong> · ' + escapeHtml(it.serial) +
-                            (it.is_replaced && it.new_serial ? ' <span class="text-emerald-600 dark:text-emerald-400">→ ' + escapeHtml(it.new_serial) + '</span>' : '') +
-                            '</span>' +
-                            '<span class="text-slate-500 dark:text-slate-400 sm:text-right">' + escapeHtml(it.invoice) + '</span>' +
-                            '</div>';
-                    });
-                    itemsHtml += '</div>';
-
-                    // Action button
-                    let actionHtml = '';
-                    if (g.can_advance) {
-                        if (g.needs_replace_form) {
-                            actionHtml = '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="supplier_to_shop" class="mt-3 w-full px-3 py-1.5 text-xs font-medium text-white bg-amber-600 rounded hover:bg-amber-700 transition">→ Supplier to Shop (Replace?)</button>';
-                        } else {
-                            const nextLabel = g.next_status_display || 'Advance';
-                            actionHtml = '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="' + escapeHtml(g.next_status || '') + '" class="mt-3 w-full px-3 py-1.5 text-xs font-medium text-white bg-indigo-600 rounded hover:bg-indigo-700 transition">→ ' + escapeHtml(nextLabel) + '</button>';
-                        }
-                    } else {
-                        actionHtml = '<div class="mt-3 text-xs text-center text-emerald-600 dark:text-emerald-400 font-medium">✅ Delivered</div>';
-                    }
-
-                    const card = document.createElement('div');
-                    card.className = 'border border-slate-200 dark:border-slate-700 rounded-lg p-3 md:p-4 bg-slate-50 dark:bg-slate-800/50';
-                    card.innerHTML =
-                        '<div class="flex items-center justify-between gap-2 mb-2">' +
-                            '<div class="min-w-0">' +
-                                '<p class="font-semibold text-slate-800 dark:text-white text-sm truncate">' + escapeHtml(g.supplier_name) + '</p>' +
-                                '<p class="text-xs text-slate-500 dark:text-slate-400 truncate">' + escapeHtml(g.supplier_phone || '') + (g.supplier_phone ? ' · ' : '') + g.items.length + ' item(s) · ' + g.total_qty + ' qty</p>' +
-                            '</div>' +
-                            '<span class="px-2 py-0.5 text-[10px] font-medium rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 flex-shrink-0">' + escapeHtml(g.status_display || '—') + '</span>' +
-                        '</div>' +
-                        timeline +
-                        itemsHtml +
-                        actionHtml;
-                    container.appendChild(card);
-                });
-
-                trackModal.classList.remove('hidden');
-
-                // Supplier advance handlers
-                document.querySelectorAll('[data-supplier-advance]').forEach(function (b) {
-                    b.addEventListener('click', function () {
-                        const pk2 = b.getAttribute('data-dispatch-pk');
-                        const spk = b.getAttribute('data-supplier-pk');
-                        const spname = b.getAttribute('data-supplier-name');
-                        const nextStatus = b.getAttribute('data-next-status');
-
-                        currentDispatchPk = pk2;
-                        currentSupplierPk = spk;
-
-                        if (nextStatus === 'supplier_to_shop') {
-                            document.getElementById('replace-supplier-name').textContent = spname;
-                            document.getElementById('is_replaced').checked = false;
-                            document.getElementById('new-serial-section').classList.add('hidden');
-                            document.getElementById('new_serial').value = '';
-                            document.getElementById('new-serial-error').classList.add('hidden');
-                            replaceModal.classList.remove('hidden');
-                        } else {
-                            advanceSupplier(pk2, spk, '', false);
-                        }
-                    });
-                });
-
-            } catch (err) {
-                console.error('Track error:', err);
-                showToast('Failed to load track info.', 'error');
-            }
+        btn.addEventListener('click', function () {
+            loadTrack(btn.getAttribute('data-dispatch-track'));
         });
     });
 
@@ -727,6 +770,8 @@
         btn.addEventListener('click', async function () {
             const pk = btn.getAttribute('data-dispatch-view');
             viewBody.innerHTML = '<p class="text-center py-8 text-slate-500">Loading…</p>';
+            // ✅ Shop name at top
+            document.getElementById('view-shop-name').textContent = SHOP_NAME;
             viewModal.classList.remove('hidden');
 
             try {
@@ -807,7 +852,6 @@
                     html += '</div>';
                 });
 
-                // Grand total
                 html += '<div class="mt-4 text-right text-sm font-bold text-slate-800 dark:text-white">Grand Total: ' + d.total_qty + ' qty</div>';
 
                 viewBody.innerHTML = html;

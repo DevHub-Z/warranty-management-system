@@ -256,7 +256,7 @@
                                 </button>
                                 {% endif %}
 
-                                {# DELIVER — শুধু ready হলে (supplier_to_shop বা customer_delivered) #}
+                                {# DELIVER — শুধু ready হলে #}
                                 {% if w.is_ready_for_delivery %}
                                 <button type="button"
                                         data-deliver-open="{{ w.pk }}"
@@ -342,7 +342,7 @@
 </div>
 
 <!-- ============================================================ -->
-<!-- APPROVE MODALS (per pending warranty) -->
+<!-- APPROVE MODALS -->
 <!-- ============================================================ -->
 {% for w in page_obj %}
 {% if w.status == 'pending' %}
@@ -382,11 +382,20 @@
                 </select>
 
                 <div class="relative supplier-dropdown-wrapper">
-                    <input type="text" autocomplete="off"
-                        placeholder="Search supplier..."
-                        class="supplier-search-input w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
-                               dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                    <div class="flex gap-2">
+                        <input type="text" autocomplete="off"
+                            placeholder="Search supplier..."
+                            class="supplier-search-input flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                                   dark:bg-slate-800 dark:border-slate-700 dark:text-white">
 
+                        <button type="button"
+                            class="quick-add-supplier-btn inline-flex items-center justify-center w-10 h-10 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition flex-shrink-0"
+                            title="Add new supplier">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                        </button>
+                    </div>
                     <div class="supplier-dropdown-menu hidden absolute z-20 mt-1 w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg max-h-48 overflow-y-auto">
                         <ul class="supplier-options py-1">
                             {% for s in all_suppliers %}
@@ -421,7 +430,7 @@
 {% endfor %}
 
 <!-- ============================================================ -->
-<!-- DELIVER MODAL (charge apply) -->
+<!-- DELIVER MODAL -->
 <!-- ============================================================ -->
 <div id="deliver-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6">
@@ -514,6 +523,90 @@
 </div>
 {% endfor %}
 
+<!-- ============================================================ -->
+<!-- QUICK ADD SUPPLIER MODAL -->
+<!-- ============================================================ -->
+<div id="quick-supplier-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6">
+
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 4v16m8-8H4" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Add New Supplier</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Quick create while approving warranty</p>
+            </div>
+            <button type="button" id="quick-supplier-close" class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="quick-supplier-form" class="space-y-3" novalidate>
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Supplier Name <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" name="name" id="qs-name" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Phone <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" name="phone" id="qs-phone" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Contact Person</label>
+                <input type="text" name="contact_person" id="qs-contact-person"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Email</label>
+                <input type="email" name="email" id="qs-email"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                <textarea name="address" id="qs-address" rows="2"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"></textarea>
+            </div>
+
+            <p id="qs-error" class="text-xs text-rose-600 hidden"></p>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" id="quick-supplier-cancel"
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit" id="quick-supplier-save"
+                    class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                    Save Supplier
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
 <div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
 {% endblock %}
 
@@ -574,6 +667,8 @@
     });
 
     // ============ SEARCHABLE SUPPLIER (per modal) ============
+    // FIX: renderOptions এখন প্রতিবার DOM থেকে fresh read করে,
+    //      যাতে quick-add করা নতুন supplier dropdown-এ পাওয়া যায়।
     document.querySelectorAll('.approve-modal').forEach(function (modal) {
         const hiddenSelect = modal.querySelector('.approve-supplier-select');
         const searchInput = modal.querySelector('.supplier-search-input');
@@ -584,13 +679,14 @@
 
         if (!hiddenSelect || !searchInput || !optionsUl) return;
 
-        const allOptions = Array.from(optionsUl.querySelectorAll('li')).map(function (li) {
-            return { value: li.dataset.value, label: li.dataset.label };
-        });
-
         function renderOptions(filter) {
+            // fresh DOM read — নতুন li যোগ হলেও ধরা পড়বে
+            const currentOptions = Array.from(optionsUl.querySelectorAll('li')).map(function (li) {
+                return { value: li.dataset.value, label: li.dataset.label };
+            });
+
             const q = filter.trim().toLowerCase();
-            const filtered = q ? allOptions.filter(o => o.label.toLowerCase().includes(q)) : allOptions;
+            const filtered = q ? currentOptions.filter(o => o.label.toLowerCase().includes(q)) : currentOptions;
             optionsUl.innerHTML = '';
             if (filtered.length === 0) {
                 emptyMsg.classList.remove('hidden');
@@ -615,6 +711,9 @@
             });
         }
 
+        // modal-এ render function attach করে রাখি যাতে quick-add থেকে call করা যায়
+        modal._renderSupplierOptions = renderOptions;
+
         searchInput.addEventListener('focus', function () {
             dropdownMenu.classList.remove('hidden');
             renderOptions('');
@@ -630,7 +729,7 @@
         });
     });
 
-    // ============ DELIVER MODAL (charge apply) ============
+    // ============ DELIVER MODAL ============
     const deliverModal = document.getElementById('deliver-modal');
     const deliverForm = document.getElementById('deliver-form');
     const deliverError = document.getElementById('deliver-error');
@@ -670,7 +769,6 @@
 
         const chargeVal = document.getElementById('delivery_charge').value.trim();
 
-        // Charge is MANDATORY
         if (chargeVal === '') {
             deliverError.textContent = 'Delivery charge is required.';
             deliverError.classList.remove('hidden');
@@ -711,6 +809,125 @@
             deliverError.textContent = 'Something went wrong.';
             deliverError.classList.remove('hidden');
             showToast('Something went wrong.', 'error');
+        }
+    });
+
+    // ============ QUICK ADD SUPPLIER ============
+    const qsModal = document.getElementById('quick-supplier-modal');
+    const qsForm = document.getElementById('quick-supplier-form');
+    const qsError = document.getElementById('qs-error');
+    let qsActiveModal = null;
+    let qsActiveSelect = null;
+    let qsActiveInput = null;
+    let qsActiveSelected = null;
+
+    function openQuickSupplier(modalEl) {
+        qsActiveModal = modalEl;
+        qsActiveSelect = modalEl.querySelector('.approve-supplier-select');
+        qsActiveInput = modalEl.querySelector('.supplier-search-input');
+        qsActiveSelected = modalEl.querySelector('.supplier-selected-text');
+
+        qsForm.reset();
+        qsError.classList.add('hidden');
+        qsModal.classList.remove('hidden');
+        setTimeout(function () { document.getElementById('qs-name').focus(); }, 100);
+    }
+
+    function closeQuickSupplier() {
+        qsModal.classList.add('hidden');
+        qsActiveModal = null;
+        qsActiveSelect = null;
+        qsActiveInput = null;
+        qsActiveSelected = null;
+    }
+
+    document.querySelectorAll('.approve-modal').forEach(function (modal) {
+        const addBtn = modal.querySelector('.quick-add-supplier-btn');
+        if (addBtn) {
+            addBtn.addEventListener('click', function () { openQuickSupplier(modal); });
+        }
+    });
+
+    document.getElementById('quick-supplier-close').addEventListener('click', closeQuickSupplier);
+    document.getElementById('quick-supplier-cancel').addEventListener('click', closeQuickSupplier);
+    qsModal.addEventListener('click', function (e) {
+        if (e.target === qsModal) closeQuickSupplier();
+    });
+
+    qsForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        qsError.classList.add('hidden');
+
+        const name = document.getElementById('qs-name').value.trim();
+        const phone = document.getElementById('qs-phone').value.trim();
+
+        if (!name) { qsError.textContent = 'Supplier name is required.'; qsError.classList.remove('hidden'); return; }
+        if (!phone) { qsError.textContent = 'Phone is required.'; qsError.classList.remove('hidden'); return; }
+
+        const btn = document.getElementById('quick-supplier-save');
+        btn.disabled = true;
+        btn.textContent = 'Saving...';
+
+        try {
+            const formData = new FormData(qsForm);
+            const res = await fetch('/suppliers/create/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: formData,
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                // 1) hidden select-এ নতুন option যোগ + select
+                if (qsActiveSelect) {
+                    const opt = document.createElement('option');
+                    opt.value = data.supplier.id;
+                    opt.textContent = data.supplier.name;
+                    qsActiveSelect.appendChild(opt);
+                    qsActiveSelect.value = data.supplier.id;
+                }
+
+                // 2) dropdown-এর ul-এ নতুন li যোগ
+                if (qsActiveModal) {
+                    const ul = qsActiveModal.querySelector('.supplier-options');
+                    if (ul) {
+                        const li = document.createElement('li');
+                        li.dataset.value = data.supplier.id;
+                        li.dataset.label = data.supplier.name;
+                        li.textContent = data.supplier.name + (data.supplier.phone ? ' · ' + data.supplier.phone : '');
+                        li.className = 'px-3 py-2 text-sm cursor-pointer hover:bg-indigo-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200';
+                        ul.appendChild(li);
+                    }
+
+                    // 3) input value + re-render (fresh DOM read হবে)
+                    if (qsActiveInput) {
+                        qsActiveInput.value = data.supplier.name;
+                        qsActiveInput.dispatchEvent(new Event('input'));
+                    }
+                }
+
+                // 4) selected text দেখাও
+                if (qsActiveSelected) {
+                    qsActiveSelected.textContent = '✓ Selected: ' + data.supplier.name;
+                    qsActiveSelected.classList.remove('hidden');
+                }
+
+                showToast('Supplier added successfully', 'success');
+                closeQuickSupplier();
+
+            } else {
+                qsError.textContent = data.error || 'Failed to add supplier.';
+                qsError.classList.remove('hidden');
+            }
+        } catch (err) {
+            qsError.textContent = 'Something went wrong.';
+            qsError.classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Save Supplier';
         }
     });
 

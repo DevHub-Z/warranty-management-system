@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.db import IntegrityError
 from django.utils import timezone
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.http import require_POST
@@ -13,6 +14,10 @@ from warranty.models import (
 from warranty.forms import WarrantyApproveForm
 from warranty.views.activity_views import log_activity
 
+
+# ============================================================
+# WARRANTY LIST
+# ============================================================
 @login_required
 def warranty_list(request):
     query = request.GET.get('q', '').strip()
@@ -135,6 +140,9 @@ def warranty_list(request):
     return render(request, 'warranty/warranty_list.html', context)
 
 
+# ============================================================
+# WARRANTY APPROVE
+# ============================================================
 @login_required
 def warranty_approve(request, pk):
     warranty = get_object_or_404(Warranty, pk=pk)
@@ -155,7 +163,6 @@ def warranty_approve(request, pk):
             w.approved_by = request.user
             w.save()
 
-            # Log activity
             log_activity(
                 request.user,
                 'warranty_approve',
@@ -181,6 +188,9 @@ def warranty_approve(request, pk):
     })
 
 
+# ============================================================
+# WARRANTY DELETE
+# ============================================================
 @login_required
 def warranty_delete(request, pk):
     warranty = get_object_or_404(Warranty, pk=pk)
@@ -195,7 +205,6 @@ def warranty_delete(request, pk):
             messages.error(request, f"Cannot delete: {e}")
             return redirect('warranty:warranty_list')
 
-        # Log activity
         log_activity(
             request.user,
             'warranty_delete',
@@ -251,14 +260,12 @@ def warranty_deliver(request, pk):
     if charge < 0:
         return JsonResponse({'success': False, 'error': 'Charge cannot be negative.'}, status=400)
 
-    # Save warranty
     warranty.delivery_charge = charge
     warranty.delivered_to_customer = True
     warranty.delivery_date = timezone.now().date()
     warranty.status = 'claimed'
     warranty.save()
 
-    # Update dispatch items → customer_delivered
     affected_dispatches = []
     for di in warranty.dispatch_items.all():
         if di.status != 'customer_delivered':
@@ -267,14 +274,12 @@ def warranty_deliver(request, pk):
             di.save(update_fields=['status', 'status_updated_at'])
         affected_dispatches.append(di.dispatch)
 
-    # Sync dispatch status for affected dispatches
     for d in set(affected_dispatches):
         try:
             d.sync_status_from_items()
         except Exception:
             pass
 
-    # Log activity
     log_activity(
         request.user,
         'warranty_deliver',
@@ -405,17 +410,36 @@ def warranty_export(request):
     wb.save(response)
     return response
 
+
 # ============================================================
-# WARRANTY CHALLAN PARTIAL — for modal (HTML fragment)
+# WARRANTY CHALLAN PARTIAL — single warranty (for modal)
 # ============================================================
 @login_required
 def warranty_challan_partial(request, pk):
-    """Return challan HTML fragment for modal."""
+    """Return single-warranty challan HTML fragment for modal."""
+    warranty = get_object_or_404(Warranty, pk=pk)
+    shop = ShopSettings.load()
+
+    dispatch_item = warranty.dispatch_items.select_related('dispatch').first()
+    dispatch = dispatch_item.dispatch if dispatch_item else None
+
+    return render(request, 'warranty/warranty_challan_modal.html', {
+        'warranty': warranty,
+        'dispatch': dispatch,
+        'shop': shop,
+    })
+
+
+# ============================================================
+# DISPATCH CHALLAN PARTIAL — supplier-wise grouping (for modal)
+# ============================================================
+@login_required
+def dispatch_challan_partial(request, pk):
+    """Return supplier-grouped challan HTML fragment for dispatch modal."""
     dispatch = get_object_or_404(Dispatch, pk=pk)
     shop = ShopSettings.load()
     courier = Courier.objects.filter(name=dispatch.courier_name).first()
 
-    # Supplier-wise grouping
     from collections import OrderedDict
     groups = OrderedDict()
     for item in dispatch.items.select_related('warranty', 'warranty__supplier'):
@@ -438,17 +462,59 @@ def warranty_challan_partial(request, pk):
     })
 
 
+# ============================================================
+# QUICK ADD SUPPLIER — AJAX from approve modal
+# ============================================================
 @login_required
-def warranty_challan_partial(request, pk):
-    """Return single-warranty challan HTML fragment for modal."""
-    warranty = get_object_or_404(Warranty, pk=pk)
-    shop = ShopSettings.load()
+@require_POST
+def quick_add_supplier(request):
+    """Quick-add supplier via AJAX from approve modal."""
+    name = (request.POST.get('name') or '').strip()
+    phone = (request.POST.get('phone') or '').strip()
+    email = (request.POST.get('email') or '').strip()
+    contact_person = (request.POST.get('contact_person') or '').strip()
+    address = (request.POST.get('address') or '').strip()
 
-    dispatch_item = warranty.dispatch_items.select_related('dispatch').first()
-    dispatch = dispatch_item.dispatch if dispatch_item else None
+    if not name:
+        return JsonResponse({'success': False, 'error': 'Supplier name is required.'})
+    if not phone:
+        return JsonResponse({'success': False, 'error': 'Phone is required.'})
 
-    return render(request, 'warranty/warranty_challan_modal.html', {
-        'warranty': warranty,
-        'dispatch': dispatch,
-        'shop': shop,
+    # শুধু মডেলে যে ফিল্ড আছে সেগুলোই দিন
+    create_kwargs = {
+        'name': name,
+        'phone': phone,
+    }
+    if email:
+        create_kwargs['email'] = email
+    if contact_person:
+        create_kwargs['contact_person'] = contact_person
+    if address:
+        create_kwargs['address'] = address
+
+    try:
+        supplier = Supplier.objects.create(**create_kwargs)
+    except IntegrityError:
+        existing = Supplier.objects.filter(phone=phone).first()
+        if existing:
+            return JsonResponse({
+                'success': True,
+                'supplier': {
+                    'id': existing.pk,
+                    'name': existing.name,
+                    'phone': existing.phone,
+                },
+                'existing': True,
+            })
+        return JsonResponse({'success': False, 'error': 'Duplicate phone number.'})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+    return JsonResponse({
+        'success': True,
+        'supplier': {
+            'id': supplier.pk,
+            'name': supplier.name,
+            'phone': supplier.phone,
+        },
     })

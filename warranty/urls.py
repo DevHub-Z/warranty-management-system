@@ -1,8 +1,8 @@
 from django.urls import path
 from .views import (
     dashboard_views, warranty_add_views, supplier_views,
-    warranty_list_views, settings_views, dispatch_views, 
-    courier_views,global_search_views,activity_views,profile_views,user_views,
+    warranty_list_views, settings_views, dispatch_views,
+    courier_views, global_search_views, activity_views, profile_views, user_views,
 )
 
 app_name = 'warranty'
@@ -11,12 +11,11 @@ urlpatterns = [
     # Dashboard
     path('', dashboard_views.dashboard, name='dashboard'),
 
- 
     # Global Search
     path('search/', global_search_views.global_search, name='global_search'),
-        # Activity History
+
+    # Activity
     path('activity/history/', activity_views.activity_history, name='activity_history'),
-    # Activity Log (full page)
     path('activity/log/', activity_views.activity_log, name='activity_log'),
 
     # Warranty
@@ -27,10 +26,12 @@ urlpatterns = [
     path('warranty/<int:pk>/approve/', warranty_list_views.warranty_approve, name='warranty_approve'),
     path('warranty/<int:pk>/delete/', warranty_list_views.warranty_delete, name='warranty_delete'),
     path('warranty/<int:pk>/deliver/', warranty_list_views.warranty_deliver, name='warranty_deliver'),
+    path('warranty/<int:pk>/challan/partial/', warranty_list_views.warranty_challan_partial, name='warranty_challan_partial'),
 
     # Supplier
     path('suppliers/', supplier_views.supplier_list, name='supplier_list'),
     path('suppliers/add/', supplier_views.supplier_add, name='supplier_add'),
+    path('suppliers/create/', supplier_views.quick_add_supplier, name='quick_add_supplier'),
     path('suppliers/<int:pk>/edit/', supplier_views.supplier_edit, name='supplier_edit'),
     path('suppliers/<int:pk>/delete/', supplier_views.supplier_delete, name='supplier_delete'),
 
@@ -46,10 +47,7 @@ urlpatterns = [
     path('dispatch/<int:pk>/slip/', dispatch_views.dispatch_slip, name='dispatch_slip'),
     path('dispatch/<int:pk>/supplier/<int:supplier_pk>/advance/', dispatch_views.supplier_advance, name='supplier_advance'),
     path('dispatch/<int:pk>/detail-json/', dispatch_views.dispatch_detail_json, name='dispatch_detail_json'),
-    # Challan partial (for modal)
-    path('warranty/<int:pk>/challan/partial/', warranty_list_views.warranty_challan_partial, name='warranty_challan_partial'),
-
-
+    path('dispatch/<int:pk>/challan/partial/', warranty_list_views.dispatch_challan_partial, name='dispatch_challan_partial'),
 
     # Courier
     path('courier/list/', courier_views.courier_list, name='courier_list'),
@@ -60,23 +58,19 @@ urlpatterns = [
 
     # Settings
     path('settings/', settings_views.settings_page, name='settings'),
-    # Settings — Backup & DB management
     path('settings/backup/json/', settings_views.backup_export_json, name='backup_export_json'),
     path('settings/backup/csv/', settings_views.backup_export_csv, name='backup_export_csv'),
     path('settings/db/clear/', settings_views.database_clear, name='database_clear'),
     path('settings/db/migrate/', settings_views.database_migrate, name='database_migrate'),
-    # Settings — Backup import
     path('settings/backup/import/json/', settings_views.backup_import_json, name='backup_import_json'),
     path('settings/backup/import/csv/', settings_views.backup_import_csv, name='backup_import_csv'),
 
     # Profile & Password
     path('profile/', profile_views.profile_view, name='profile'),
     path('profile/change-password/', profile_views.change_password, name='change_password'),
+
     # User Management
-   # User Management
     path('users/', user_views.user_list, name='user_list'),
     path('users/create/', user_views.user_create, name='user_create'),
     path('users/<int:pk>/delete/', user_views.user_delete, name='user_delete'),
-
-
 ]

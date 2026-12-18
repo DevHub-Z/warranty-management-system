@@ -106,3 +106,69 @@ def supplier_delete(request, pk):
         messages.success(request, f"Supplier '{name}' deleted.")
         return redirect('warranty:supplier_list')
     return render(request, 'warranty/supplier_confirm_delete.html', {'supplier': supplier})
+
+# warranty/views/warranty_list_views.py
+# (উপরের import গুলো আগের মতোই — শুধু pos.models import বাদ)
+
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError
+
+from warranty.models import Supplier
+
+
+@login_required
+@require_POST
+def quick_add_supplier(request):
+    """Quick-add supplier via AJAX from approve modal."""
+    name = (request.POST.get('name') or '').strip()
+    phone = (request.POST.get('phone') or '').strip()
+    email = (request.POST.get('email') or '').strip()
+    contact_person = (request.POST.get('contact_person') or '').strip()
+    address = (request.POST.get('address') or '').strip()
+
+    if not name:
+        return JsonResponse({'success': False, 'error': 'Supplier name is required.'})
+    if not phone:
+        return JsonResponse({'success': False, 'error': 'Phone is required.'})
+
+    # শুধু মডেলে যে ফিল্ড আছে সেগুলোই দিন (নিরাপদ)
+    create_kwargs = {
+        'name': name,
+        'phone': phone,
+    }
+    if email:
+        create_kwargs['email'] = email
+    if contact_person:
+        create_kwargs['contact_person'] = contact_person
+    if address:
+        create_kwargs['address'] = address
+
+    try:
+        supplier = Supplier.objects.create(**create_kwargs)
+    except IntegrityError:
+        # phone unique — already exists হলে existing রিটার্ন করি
+        existing = Supplier.objects.filter(phone=phone).first()
+        if existing:
+            return JsonResponse({
+                'success': True,
+                'supplier': {
+                    'id': existing.pk,
+                    'name': existing.name,
+                    'phone': existing.phone,
+                },
+                'existing': True,
+            })
+        return JsonResponse({'success': False, 'error': 'Duplicate phone number.'})
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': str(e)})
+
+    return JsonResponse({
+        'success': True,
+        'supplier': {
+            'id': supplier.pk,
+            'name': supplier.name,
+            'phone': supplier.phone,
+        },
+    })
