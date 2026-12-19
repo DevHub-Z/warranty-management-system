@@ -16,25 +16,318 @@
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <a href="{% url 'warranty:dispatch_create' %}"
-               class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
-                      dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+            <a href="{% url 'due:due_entry' %}"
+               class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-orange-500 hover:bg-orange-600 rounded-lg transition shadow-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                 </svg>
-                Dispatch
+                Add Due
             </a>
             <a href="{% url 'warranty:warranty_add' %}"
-               class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+               class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition shadow-sm">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                 </svg>
                 Add Warranty
             </a>
+            <a href="{% url 'due:collection_list' %}"
+               class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-emerald-500 hover:bg-emerald-600 rounded-lg transition shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Collections
+            </a>
+            <a href="{% url 'warranty:dispatch_create' %}"
+               class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 rounded-lg transition shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                Dispatch
+            </a>
         </div>
     </div>
 
-    <!-- ============ MAIN STAT CARDS (4) ============ -->
+    <!-- ═══════════════════════════════════════════════════════
+         DUE SECTION (TOP)
+         ═══════════════════════════════════════════════════════ -->
+
+    <!-- ============ DUE STAT CARDS (4) ============ -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Total Customers -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Total Customers</p>
+                    <p class="text-3xl font-bold text-slate-800 dark:text-white mt-2">{{ due_total_customers }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        {{ due_customers_with_balance }} with due · {{ due_customers_clear }} clear
+                    </p>
+                </div>
+                <div class="w-12 h-12 bg-cyan-100 dark:bg-cyan-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-cyan-600 dark:text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'due:customer_list' %}"
+               class="mt-4 inline-flex items-center text-xs font-medium text-cyan-600 dark:text-cyan-400 hover:underline">
+                View customers →
+            </a>
+        </div>
+
+        <!-- Total Due Amount -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Total Due Amount</p>
+                    <p class="text-3xl font-bold text-orange-600 dark:text-orange-400 mt-2">৳{{ due_total_amount|floatformat:2 }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ due_count }} due{{ due_count|pluralize }}</p>
+                </div>
+                <div class="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'due:due_list' %}"
+               class="mt-4 inline-flex items-center text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline">
+                View dues →
+            </a>
+        </div>
+
+        <!-- Total Collected -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Total Collected</p>
+                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">৳{{ due_total_paid|floatformat:2 }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ due_payment_count }} payment{{ due_payment_count|pluralize }}</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'due:collection_list' %}"
+               class="mt-4 inline-flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
+                View collections →
+            </a>
+        </div>
+
+        <!-- Outstanding (ORANGE gradient) -->
+        <div class="bg-gradient-to-br from-orange-500 to-amber-600 rounded-xl shadow-sm p-5 text-white">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-orange-100">Outstanding Balance</p>
+                    <p class="text-3xl font-bold mt-2">৳{{ due_outstanding|floatformat:2 }}</p>
+                    <p class="text-xs text-orange-100 mt-1">{{ due_overdue_count }} overdue</p>
+                </div>
+                <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'due:due_report' %}"
+               class="mt-4 inline-flex items-center text-xs font-medium text-white/90 hover:text-white hover:underline">
+                View report →
+            </a>
+        </div>
+    </div>
+
+    <!-- ============ COLLECTION RATIO SECTION ============ -->
+    <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Collection Ratio</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Percentage of total dues collected vs outstanding
+                </p>
+            </div>
+            <div class="text-right">
+                <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ due_collection_rate|floatformat:1 }}%</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">collected</p>
+            </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden flex">
+            <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-l-full transition-all duration-700"
+                 style="width: {{ due_collection_rate|floatformat:1 }}%"></div>
+            <div class="h-full bg-gradient-to-r from-orange-500 to-amber-500 rounded-r-full transition-all duration-700"
+                 style="width: {{ due_outstanding_rate|floatformat:1 }}%"></div>
+        </div>
+
+        <!-- Legend / numbers -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+            <div class="flex items-center gap-3 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20">
+                <div class="w-3 h-3 rounded-full bg-emerald-500 flex-shrink-0"></div>
+                <div class="min-w-0">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Collected</p>
+                    <p class="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                        ৳{{ due_total_paid|floatformat:2 }}
+                        <span class="text-xs font-normal text-emerald-600 dark:text-emerald-500">({{ due_collection_rate|floatformat:1 }}%)</span>
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 p-3 rounded-lg bg-orange-50 dark:bg-orange-900/20">
+                <div class="w-3 h-3 rounded-full bg-orange-500 flex-shrink-0"></div>
+                <div class="min-w-0">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Outstanding</p>
+                    <p class="text-sm font-bold text-orange-700 dark:text-orange-400">
+                        ৳{{ due_outstanding|floatformat:2 }}
+                        <span class="text-xs font-normal text-orange-600 dark:text-orange-500">({{ due_outstanding_rate|floatformat:1 }}%)</span>
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50">
+                <div class="w-3 h-3 rounded-full bg-slate-400 flex-shrink-0"></div>
+                <div class="min-w-0">
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Total Dues</p>
+                    <p class="text-sm font-bold text-slate-800 dark:text-white">৳{{ due_total_amount|floatformat:2 }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ RECENT DUES + RECENT PAYMENTS (2-col) ============ -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Recent Dues -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Recent Dues</h2>
+                <a href="{% url 'due:due_list' %}"
+                   class="text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline">View all</a>
+            </div>
+
+            {% if recent_dues %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800">
+                        <tr>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Customer</th>
+                            <th class="text-right px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Amount</th>
+                            <th class="text-right px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Remaining</th>
+                            <th class="text-right px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        {% for d in recent_dues %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <td class="px-5 py-3">
+                                <p class="text-sm font-medium text-slate-800 dark:text-white truncate max-w-[180px]">{{ d.customer.name }}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">{{ d.customer.phone }}</p>
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                <span class="font-bold text-orange-600 dark:text-orange-400">৳{{ d.amount|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                <span class="font-medium text-rose-600 dark:text-rose-400">৳{{ d.computed_remaining|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                {% if d.computed_status == 'paid' %}
+                                    <span class="px-2 py-0.5 text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">Paid</span>
+                                {% elif d.computed_status == 'partial' %}
+                                    <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded">Partial</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 text-xs font-medium bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-300 rounded">Unpaid</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-10 px-5">
+                <svg class="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p class="text-sm text-slate-500 dark:text-slate-400">No dues yet.</p>
+                <a href="{% url 'due:due_entry' %}"
+                   class="inline-block mt-3 text-sm font-medium text-orange-600 dark:text-orange-400 hover:underline">
+                    + Add your first due
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Payments -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 class="text-base font-semibold text-slate-800 dark:text-white">Recent Payments</h2>
+                <a href="{% url 'due:collection_list' %}"
+                   class="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">View all</a>
+            </div>
+
+            {% if recent_payments %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 dark:bg-slate-800">
+                        <tr>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Customer</th>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Method</th>
+                            <th class="text-left px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Date</th>
+                            <th class="text-right px-5 py-2 font-medium text-slate-600 dark:text-slate-400 text-xs uppercase">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                        {% for p in recent_payments %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                            <td class="px-5 py-3">
+                                <p class="text-sm font-medium text-slate-800 dark:text-white truncate max-w-[180px]">{{ p.customer.name }}</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">{{ p.customer.phone }}</p>
+                            </td>
+                            <td class="px-5 py-3 text-xs text-slate-600 dark:text-slate-400">
+                                {{ p.get_payment_method_display }}
+                            </td>
+                            <td class="px-5 py-3 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">
+                                {{ p.paid_at|date:"d M Y" }}
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400">৳{{ p.amount|floatformat:2 }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-10 px-5">
+                <svg class="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p class="text-sm text-slate-500 dark:text-slate-400">No payments yet.</p>
+                <a href="{% url 'due:collection_list' %}"
+                   class="inline-block mt-3 text-sm font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
+                    + Record a payment
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════
+         WARRANTY SECTION (BOTTOM — trimmed)
+         ═══════════════════════════════════════════════════════ -->
+
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pt-2">
+        <div>
+            <h2 class="text-lg font-bold text-slate-800 dark:text-white">Warranty System</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Warranties, delivery charges &amp; dispatches</p>
+        </div>
+    </div>
+
+    <!-- ============ WARRANTY STAT CARDS (4) ============ -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
 
         <!-- Total Warranties -->
@@ -57,68 +350,44 @@
             </a>
         </div>
 
-        <!-- Pending Approval -->
+        <!-- Ready for Delivery -->
         <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
             <div class="flex items-center justify-between">
                 <div>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Pending Approval</p>
-                    <p class="text-3xl font-bold text-amber-600 dark:text-amber-400 mt-2">{{ pending_warranties }}</p>
-                </div>
-                <div class="w-12 h-12 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center">
-                    <svg class="w-6 h-6 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                </div>
-            </div>
-            <a href="{% url 'warranty:warranty_list' %}?status=pending"
-               class="mt-4 inline-flex items-center text-xs font-medium text-amber-600 dark:text-amber-400 hover:underline">
-                View pending →
-            </a>
-        </div>
-
-        <!-- Active / Approved -->
-        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Approved</p>
-                    <p class="text-3xl font-bold text-orange-600 dark:text-orange-400 mt-2">{{ approved_warranties }}</p>
-                </div>
-                <div class="w-12 h-12 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
-                    <svg class="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                    </svg>
-                </div>
-            </div>
-            <a href="{% url 'warranty:warranty_list' %}?status=approved"
-               class="mt-4 inline-flex items-center text-xs font-medium text-orange-600 dark:text-orange-400 hover:underline">
-                View approved →
-            </a>
-        </div>
-
-        <!-- Claimed -->
-        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">Claimed</p>
-                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">{{ claimed_warranties }}</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Ready for Delivery</p>
+                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">{{ ready_for_delivery }}</p>
                 </div>
                 <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
                     <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
                     </svg>
                 </div>
             </div>
-            <a href="{% url 'warranty:warranty_list' %}?status=claimed"
+            <a href="{% url 'warranty:warranty_list' %}"
                class="mt-4 inline-flex items-center text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
-                View claimed →
+                View ready →
             </a>
         </div>
-    </div>
 
-    <!-- ============ DELIVERY CHARGE CARDS (2) ============ -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Suppliers -->
+        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">Suppliers</p>
+                    <p class="text-3xl font-bold text-slate-800 dark:text-white mt-2">{{ supplier_count }}</p>
+                </div>
+                <div class="w-12 h-12 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-6 h-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    </svg>
+                </div>
+            </div>
+            <a href="{% url 'warranty:supplier_list' %}"
+               class="mt-4 inline-flex items-center text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
+                View suppliers →
+            </a>
+        </div>
 
         <!-- Total Delivery Charge -->
         <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl shadow-sm p-5 text-white">
@@ -126,7 +395,7 @@
                 <div>
                     <p class="text-sm text-emerald-100">Total Delivery Charge</p>
                     <p class="text-3xl font-bold mt-2">৳{{ total_charge|floatformat:2 }}</p>
-                    <p class="text-xs text-emerald-100 mt-1">{{ delivered_count }} delivered</p>
+                    <p class="text-xs text-emerald-100 mt-1">{{ delivered_count }} delivered · ৳{{ monthly_charge|floatformat:2 }} this month</p>
                 </div>
                 <div class="w-12 h-12 bg-white/20 rounded-lg flex items-center justify-center">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -134,138 +403,6 @@
                             d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
-            </div>
-        </div>
-
-        <!-- This Month Delivery Charge -->
-        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-sm text-slate-500 dark:text-slate-400">This Month — Delivery Charge</p>
-                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">৳{{ monthly_charge|floatformat:2 }}</p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{ today|date:"F Y" }}</p>
-                </div>
-                <div class="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
-                    <svg class="w-6 h-6 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 8h6m-5 0v8m4-8v8M5 6h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2z" />
-                    </svg>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============ SECONDARY STAT CARDS (4) ============ -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-
-        <!-- Ready for Delivery -->
-        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Ready for Delivery</p>
-                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ ready_for_delivery }}</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- In Courier -->
-        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-red-100 dark:bg-red-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg class="w-5 h-5 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">In Courier</p>
-                    <p class="text-2xl font-bold text-red-600 dark:text-red-400">{{ in_courier }}</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Suppliers -->
-        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Suppliers</p>
-                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ supplier_count }}</p>
-                </div>
-            </div>
-        </div>
-
-        <!-- Couriers -->
-        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                    <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0zM13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1" />
-                    </svg>
-                </div>
-                <div class="min-w-0">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Couriers</p>
-                    <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ courier_count }}</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ============ 2-COLUMN: STATUS BREAKDOWN + TREND ============ -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-
-        <!-- Warranty Status Breakdown -->
-        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
-            <h2 class="text-base font-semibold text-slate-800 dark:text-white mb-4">Warranty Status Breakdown</h2>
-
-            <div class="space-y-3">
-                {% for s in status_breakdown %}
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="text-sm text-slate-700 dark:text-slate-300">{{ s.label }}</span>
-                        <span class="text-sm font-semibold text-slate-800 dark:text-white">{{ s.count }}</span>
-                    </div>
-                    <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        {% if total_warranties > 0 %}
-                        <div class="h-full {{ s.bg }} rounded-full transition-all duration-500" style="width: {% widthratio s.count total_warranties 100 %}%"></div>
-                        {% endif %}
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-
-            {% if total_warranties == 0 %}
-            <div class="text-center py-6 text-sm text-slate-500 dark:text-slate-400">
-                No data yet
-            </div>
-            {% endif %}
-        </div>
-
-        <!-- Last 7 Days Trend -->
-        <div class="bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-5">
-            <h2 class="text-base font-semibold text-slate-800 dark:text-white mb-4">Last 7 Days — New Warranties</h2>
-
-            <div class="flex items-end justify-between gap-2 h-40">
-                {% for day in last_7_days %}
-                <div class="flex-1 flex flex-col items-center gap-1">
-                    <span class="text-xs font-medium text-slate-700 dark:text-slate-300">{{ day.count }}</span>
-                    <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-t flex items-end" style="height: 100px;">
-                        <div class="w-full bg-indigo-500 rounded-t transition-all duration-500"
-                             style="height: {% widthratio day.count max_trend 100 %}%"></div>
-                    </div>
-                    <span class="text-[10px] text-slate-500 dark:text-slate-400">{{ day.short }}</span>
-                </div>
-                {% endfor %}
             </div>
         </div>
     </div>

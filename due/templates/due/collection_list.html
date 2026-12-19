@@ -1,0 +1,814 @@
+{% extends 'base.html' %}
+{% block title %}Collection{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-slate-800 dark:text-white">Collection</h1>
+            <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Record a customer payment and view history
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <div class="relative" id="export-wrap">
+                <button type="button" id="export-btn"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium
+                               border border-slate-300 dark:border-slate-600
+                               text-slate-700 dark:text-slate-300
+                               hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export
+                </button>
+                <div id="export-menu"
+                     class="hidden absolute right-0 mt-1 w-40 bg-white dark:bg-slate-800
+                            border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-20">
+                    <a href="{% url 'due:collection_export' %}?format=excel&q={{ query }}&period={{ period }}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-300
+                              hover:bg-slate-100 dark:hover:bg-slate-700 rounded-t-lg">
+                        Excel (.xlsx)
+                    </a>
+                    <a href="{% url 'due:collection_export' %}?format=csv&q={{ query }}&period={{ period }}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-300
+                              hover:bg-slate-100 dark:hover:bg-slate-700 rounded-b-lg">
+                        CSV (.csv)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ 2-COLUMN LAYOUT (70/30) ═══════════ -->
+    <form id="collection-form" class="grid grid-cols-1 lg:grid-cols-10 gap-5 items-start mb-6">
+
+        <!-- LEFT COLUMN — 70% -->
+        <div class="lg:col-span-7">
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 space-y-4">
+
+                <!-- Row 1: Customer | Date -->
+                <div class="grid grid-cols-1 sm:grid-cols-10 gap-3 items-start">
+
+                    <!-- Customer search (70%) -->
+                    <div class="sm:col-span-7 relative">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Customer Name <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="text" id="customer-search-input" autocomplete="off"
+                                   placeholder="Search by name / phone / customer ID..."
+                                   class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                          bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                          focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                          transition">
+                            <input type="hidden" id="customer_id" value="">
+
+                            <div id="customer-dropdown"
+                                 class="hidden absolute z-30 mt-1 w-full max-h-64 overflow-y-auto
+                                        bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700
+                                        rounded-lg shadow-lg divide-y divide-slate-100 dark:divide-slate-700">
+                                <!-- JS injects rows here -->
+                            </div>
+                        </div>
+
+                        <div id="selected-customer"
+                             class="hidden mt-2 flex items-center gap-2 px-3 py-2 rounded-lg
+                                    bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
+                            <svg class="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span id="selected-customer-text" class="text-sm text-orange-700 dark:text-orange-300 flex-1 truncate"></span>
+                            <button type="button" id="clear-customer"
+                                    class="text-orange-600 hover:text-orange-800 dark:text-orange-400 p-0.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Date (30%) -->
+                    <div class="sm:col-span-3">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Date <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="date" id="date" value="{{ today }}" required
+                               class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                      bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                      focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                      transition">
+                    </div>
+                </div>
+
+                <!-- Row 2: Collection Amount | Expected Date -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Collection Amount <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="number" id="amount" min="0" step="0.01" placeholder="0.00"
+                               class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                      bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                      focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                      transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Expected Date
+                        </label>
+                        <input type="date" id="expected_date"
+                               class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                      bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                      focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                      transition">
+                    </div>
+                </div>
+
+                <!-- Row 3: Note -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                        Note
+                    </label>
+                    <input type="text" id="note" placeholder="Optional note..."
+                           class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                  bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                  focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                  transition">
+                </div>
+
+                <!-- Save button -->
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" id="reset-btn"
+                            class="px-4 py-2.5 rounded-lg text-sm font-medium
+                                   border border-slate-300 dark:border-slate-600
+                                   text-slate-700 dark:text-slate-300
+                                   hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                        Reset
+                    </button>
+                    <button type="submit" id="save-btn"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium
+                                   bg-emerald-500 hover:bg-emerald-600 text-white transition
+                                   disabled:opacity-50 disabled:cursor-not-allowed
+                                   w-full sm:w-4/5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M5 13l4 4L19 7" />
+                        </svg>
+                        Save Collection
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN — 30% — Summary -->
+        <div class="lg:col-span-3 lg:sticky lg:top-4">
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg p-5">
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    Summary
+                </h3>
+
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600 dark:text-slate-400">Total Due Balance:</span>
+                        <span id="summary-due" class="font-bold text-orange-600 dark:text-orange-400">৳0.00</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600 dark:text-slate-400">Collection Amount:</span>
+                        <span id="summary-collection" class="font-bold text-emerald-600 dark:text-emerald-400">৳0.00</span>
+                    </div>
+                    <div class="flex justify-between gap-2 pt-3 border-t-2 border-slate-200 dark:border-slate-700">
+                        <span class="font-semibold text-slate-800 dark:text-white">Total Balance:</span>
+                        <span id="summary-balance" class="font-bold text-lg text-orange-600 dark:text-orange-400">৳0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </form>
+
+
+    <!-- ═══════════════════════════════════════════
+         COLLECTION HISTORY TABLE
+    ═══════════════════════════════════════════ -->
+    <div id="history-section" class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+
+        <!-- State cards + single-row filters -->
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+                <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50">
+                    <p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Payments</p>
+                    <p class="text-xl font-bold text-slate-800 dark:text-white mt-0.5">{{ total_payments }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20">
+                    <p class="text-xs font-medium text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Today</p>
+                    <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">৳{{ today_collection|floatformat:2 }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-orange-50 dark:bg-orange-900/20">
+                    <p class="text-xs font-medium text-orange-700 dark:text-orange-400 uppercase tracking-wider">This Month</p>
+                    <p class="text-xl font-bold text-orange-600 dark:text-orange-400 mt-0.5">৳{{ month_collection|floatformat:2 }}</p>
+                </div>
+                <div class="p-3 rounded-lg bg-rose-50 dark:bg-rose-900/20">
+                    <p class="text-xs font-medium text-rose-700 dark:text-rose-400 uppercase tracking-wider">All Time</p>
+                    <p class="text-xl font-bold text-rose-600 dark:text-rose-400 mt-0.5">৳{{ total_collection|floatformat:2 }}</p>
+                </div>
+            </div>
+
+            <!-- SINGLE-ROW FILTER BAR -->
+            <form method="get" class="flex items-center gap-2 w-full">
+                <div class="relative flex-1 min-w-0">
+                    <input type="text" name="q" value="{{ query }}"
+                           placeholder="Search customer / phone / note..."
+                           class="w-full pl-3 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                                  bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                  focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <svg class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                         fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+
+                <select name="period"
+                        class="w-24 sm:w-32 flex-shrink-0 px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                               bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                               focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <option value="all" {% if period == 'all' %}selected{% endif %}>All Time</option>
+                    <option value="week" {% if period == 'week' %}selected{% endif %}>This Week</option>
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>This Month</option>
+                    <option value="year" {% if period == 'year' %}selected{% endif %}>This Year</option>
+                </select>
+
+                <button type="submit"
+                        class="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium
+                               bg-orange-500 hover:bg-orange-600 text-white transition whitespace-nowrap">
+                    Apply
+                </button>
+
+                <a href="{% url 'due:collection_list' %}"
+                   class="flex-shrink-0 px-4 py-2 rounded-lg text-sm font-medium
+                          border border-slate-300 dark:border-slate-600
+                          text-slate-700 dark:text-slate-300
+                          hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap">
+                    Clear
+                </a>
+            </form>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto">
+            <div class="max-h-[60vh] overflow-y-auto">
+                <table class="w-full text-sm">
+                    <thead class="sticky top-0 bg-slate-50 dark:bg-slate-900 z-10">
+                        <tr class="text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                            <th class="px-4 py-3 text-center w-16">SL</th>
+                            <th class="px-4 py-3">Customer</th>
+                            <th class="px-4 py-3 text-right">Amount</th>
+                            <th class="px-4 py-3">Method</th>
+                            <th class="px-4 py-3">Note</th>
+                            <th class="px-4 py-3">Date</th>
+                            <th class="px-4 py-3 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                        {% for p in page_obj %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                            <td class="px-4 py-3 text-center">
+                                <span class="text-sm font-medium text-slate-600 dark:text-slate-400">{{ page_obj.start_index|add:forloop.counter0 }}</span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-slate-800 dark:text-white truncate">{{ p.customer.name }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ p.customer.customer_id }} · {{ p.customer.phone }}</p>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400">৳{{ p.amount|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                                             bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300">
+                                    {{ p.get_payment_method_display }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-400 text-xs">
+                                {{ p.note|default:"—"|truncatechars:40 }}
+                            </td>
+                            <td class="px-4 py-3 text-slate-600 dark:text-slate-400 text-xs">
+                                {{ p.paid_at|date:"d M Y, H:i" }}
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-center justify-center">
+                                    <button type="button"
+                                            data-payment-id="{{ p.id }}"
+                                            data-customer-name="{{ p.customer.name }}"
+                                            data-customer-code="{{ p.customer.customer_id }}"
+                                            data-customer-phone="{{ p.customer.phone }}"
+                                            data-amount="{{ p.amount }}"
+                                            data-method="{{ p.get_payment_method_display }}"
+                                            data-note="{{ p.note|default:'' }}"
+                                            data-paid-at="{{ p.paid_at|date:'d M Y, H:i' }}"
+                                            data-due-id="{{ p.due_id|default:'' }}"
+                                            onclick="openPaymentDetails(this)"
+                                            class="w-8 h-8 rounded-lg bg-orange-50 hover:bg-orange-100
+                                                   dark:bg-orange-900/20 dark:hover:bg-orange-900/40
+                                                   text-orange-600 dark:text-orange-400
+                                                   flex items-center justify-center transition"
+                                            title="View Details">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="px-4 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                                No payments yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+            </p>
+            <div class="flex items-center gap-1">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}&period={{ period }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-600
+                              text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                        ← Prev
+                    </a>
+                {% endif %}
+                <span class="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ query }}&period={{ period }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-600
+                              text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                        Next →
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     PAYMENT DETAILS MODAL
+═══════════════════════════════════════════ -->
+<div id="payment-details-modal"
+     class="hidden fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-4">
+    <div class="relative z-[1000] bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden">
+
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-white">Payment Details</h3>
+            </div>
+            <button type="button" id="payment-details-close"
+                    class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div id="payment-details-body" class="p-4 overflow-y-auto flex-1 bg-slate-50/50 dark:bg-slate-900/20">
+            <!-- JS injects -->
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    function getCsrfToken() {
+        var m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    function fmt(n) {
+        return '৳' + (Number(n) || 0).toFixed(2);
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // ═══════════════════════════════════════════
+    // TOAST
+    // ═══════════════════════════════════════════
+    if (typeof window.showToast !== 'function') {
+        window.showToast = function (message, type) {
+            type = type || 'info';
+            var container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                container.className = 'fixed inset-0 z-[100] flex items-center justify-center pointer-events-none';
+                document.body.appendChild(container);
+            }
+
+            var colors = {
+                success: 'bg-emerald-500 text-white',
+                error:   'bg-rose-500 text-white',
+                warning: 'bg-amber-500 text-white',
+                info:    'bg-slate-800 text-white'
+            };
+            var icons = {
+                success: 'M5 13l4 4L19 7',
+                error:   'M6 18L18 6M6 6l12 12',
+                warning: 'M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+                info:    'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+            };
+
+            var toast = document.createElement('div');
+            toast.className = 'flex items-center gap-3 px-5 py-3 rounded-xl shadow-2xl text-sm font-medium ' +
+                              (colors[type] || colors.info) +
+                              ' opacity-0 scale-90 transition-all duration-300 pointer-events-auto';
+            toast.innerHTML =
+                '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                    '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="' + (icons[type] || icons.info) + '" />' +
+                '</svg>' +
+                '<span>' + message + '</span>';
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(function () {
+                toast.classList.remove('opacity-0', 'scale-90');
+            });
+
+            setTimeout(function () {
+                toast.classList.add('opacity-0', 'scale-90');
+                setTimeout(function () { toast.remove(); }, 300);
+            }, 2500);
+        };
+    }
+
+    // ═══════════════════════════════════════════
+    // REFRESH HISTORY SECTION (no page reload)
+    // ═══════════════════════════════════════════
+    function refreshHistory() {
+        var url = window.location.href;
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.text(); })
+            .then(function (html) {
+                var parser = new DOMParser();
+                var doc = parser.parseFromString(html, 'text/html');
+                var newSection = doc.getElementById('history-section');
+                var curSection = document.getElementById('history-section');
+                if (newSection && curSection) {
+                    curSection.innerHTML = newSection.innerHTML;
+                }
+            })
+            .catch(function () { /* silent */ });
+    }
+
+    // ═══════════════════════════════════════════
+    // EXPORT DROPDOWN
+    // ═══════════════════════════════════════════
+    var exportBtn = document.getElementById('export-btn');
+    var exportMenu = document.getElementById('export-menu');
+    var exportWrap = document.getElementById('export-wrap');
+
+    if (exportBtn && exportMenu) {
+        exportBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            exportMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', function (e) {
+            if (!exportWrap.contains(e.target)) exportMenu.classList.add('hidden');
+        });
+    }
+
+    // ═══════════════════════════════════════════
+    // CUSTOMER SEARCH — dropdown ALWAYS opens on click
+    // ═══════════════════════════════════════════
+    var searchInput = document.getElementById('customer-search-input');
+    var dropdown = document.getElementById('customer-dropdown');
+    var hiddenId = document.getElementById('customer_id');
+    var selectedBox = document.getElementById('selected-customer');
+    var selectedText = document.getElementById('selected-customer-text');
+    var clearBtn = document.getElementById('clear-customer');
+
+    var customerDue = 0;
+
+    function showDropdown(customers) {
+        dropdown.innerHTML = '';
+        if (!customers || customers.length === 0) {
+            dropdown.innerHTML = '<div class="px-3 py-3 text-sm text-slate-500 dark:text-slate-400">No customers found</div>';
+            dropdown.classList.remove('hidden');
+            return;
+        }
+        customers.forEach(function (c) {
+            var row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'w-full text-left px-3 py-2.5 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition';
+            row.innerHTML =
+                '<div class="flex items-center justify-between gap-2">' +
+                    '<div class="min-w-0">' +
+                        '<p class="text-sm font-medium text-slate-800 dark:text-white truncate">' + esc(c.name) + '</p>' +
+                        '<p class="text-xs text-slate-500 dark:text-slate-400">' + esc(c.customer_id) + ' · ' + esc(c.phone) + '</p>' +
+                    '</div>' +
+                    '<span class="text-xs font-semibold text-rose-600 dark:text-rose-400 flex-shrink-0">' + fmt(c.total_due) + '</span>' +
+                '</div>';
+            row.addEventListener('click', function () { selectCustomer(c); });
+            dropdown.appendChild(row);
+        });
+        dropdown.classList.remove('hidden');
+    }
+
+    function hideDropdown() {
+        dropdown.classList.add('hidden');
+    }
+
+    function selectCustomer(c) {
+        hiddenId.value = c.id;
+        selectedText.textContent = c.name + ' · ' + c.customer_id + ' · ' + c.phone;
+        selectedBox.classList.remove('hidden');
+        searchInput.value = c.name;
+        hideDropdown();
+
+        customerDue = Number(c.total_due) || 0;
+        updateSummary();
+    }
+
+    function clearCustomer() {
+        hiddenId.value = '';
+        selectedBox.classList.add('hidden');
+        searchInput.value = '';
+        customerDue = 0;
+        updateSummary();
+    }
+
+    function fetchCustomers(q) {
+        fetch('/due/collection/customer-search/?q=' + encodeURIComponent(q), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.success) showDropdown(d.customers);
+            })
+            .catch(function () { /* ignore */ });
+    }
+
+    // Typing → debounced fetch
+    var typingTimer = null;
+    searchInput.addEventListener('input', function () {
+        clearTimeout(typingTimer);
+        var val = this.value;
+        typingTimer = setTimeout(function () { fetchCustomers(val); }, 250);
+    });
+
+    // Click or focus → fetch immediately, no debounce
+    searchInput.addEventListener('focus', function () {
+        fetchCustomers(this.value);
+    });
+    searchInput.addEventListener('click', function () {
+        fetchCustomers(this.value);
+    });
+
+    clearBtn.addEventListener('click', clearCustomer);
+
+    document.addEventListener('click', function (e) {
+        if (!dropdown.contains(e.target) && e.target !== searchInput) {
+            hideDropdown();
+        }
+    });
+
+    // ═══════════════════════════════════════════
+    // SUMMARY
+    // ═══════════════════════════════════════════
+    var amountInput = document.getElementById('amount');
+
+    function updateSummary() {
+        var amount = parseFloat(amountInput.value) || 0;
+        var balance = customerDue - amount;
+
+        document.getElementById('summary-due').textContent = fmt(customerDue);
+        document.getElementById('summary-collection').textContent = fmt(amount);
+        document.getElementById('summary-balance').textContent = fmt(balance);
+    }
+
+    amountInput.addEventListener('input', updateSummary);
+
+    // ═══════════════════════════════════════════
+    // RESET — restores today's date
+    // ═══════════════════════════════════════════
+        // ═══════════════════════════════════════════
+    // FORM RESET HELPER (used by Reset button & after save)
+    // ═══════════════════════════════════════════
+    function resetForm() {
+        document.getElementById('collection-form').reset();
+        clearCustomer();
+        document.getElementById('date').value = '{{ today }}';
+        amountInput.value = '';
+        customerDue = 0;
+        updateSummary();
+    }
+
+    // ═══════════════════════════════════════════
+    // SAVE COLLECTION
+    // ═══════════════════════════════════════════
+    var formEl = document.getElementById('collection-form');
+    var saveBtn = document.getElementById('save-btn');
+
+    function submitCollection() {
+        if (!hiddenId.value) {
+            showToast('Please select a customer', 'error');
+            return;
+        }
+
+        var dateVal = document.getElementById('date').value;
+        if (!dateVal) {
+            showToast('Date is required', 'error');
+            return;
+        }
+
+        var amount = parseFloat(amountInput.value) || 0;
+        if (amount <= 0) {
+            showToast('Collection amount must be greater than 0', 'error');
+            return;
+        }
+
+        if (amount > customerDue) {
+            showToast('Collection amount cannot exceed total due', 'error');
+            return;
+        }
+
+        var payload = {
+            customer_id: parseInt(hiddenId.value, 10),
+            amount: amount,
+            date: dateVal,
+            expected_date: document.getElementById('expected_date').value || null,
+            note: document.getElementById('note').value.trim()
+        };
+
+        saveBtn.disabled = true;
+
+        fetch('/due/collection/save/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(payload)
+        })
+            .then(function (r) { return r.json(); })
+                        .then(function (d) {
+                if (d.success) {
+                    showToast(d.message, 'success');
+                    refreshHistory();
+                    // Auto-reset form after successful save
+                    resetForm();
+                } else {
+                    showToast(d.message || 'Save failed', 'error');
+                }
+            })
+            .catch(function () {
+                showToast('Network error', 'error');
+            })
+            .finally(function () {
+                saveBtn.disabled = false;
+            });
+    }
+
+    formEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitCollection();
+    });
+
+    formEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.shiftKey) {
+            e.preventDefault();
+            submitCollection();
+        }
+    });
+
+    // ═══════════════════════════════════════════
+    // PAYMENT DETAILS MODAL
+    // ═══════════════════════════════════════════
+    var detailsModal = document.getElementById('payment-details-modal');
+    var detailsBody = document.getElementById('payment-details-body');
+    var detailsClose = document.getElementById('payment-details-close');
+
+    window.openPaymentDetails = function (btn) {
+        var id = btn.getAttribute('data-payment-id');
+        var customerName = btn.getAttribute('data-customer-name');
+        var customerCode = btn.getAttribute('data-customer-code');
+        var customerPhone = btn.getAttribute('data-customer-phone');
+        var amount = btn.getAttribute('data-amount');
+        var method = btn.getAttribute('data-method');
+        var note = btn.getAttribute('data-note');
+        var paidAt = btn.getAttribute('data-paid-at');
+        var dueId = btn.getAttribute('data-due-id');
+
+        var html = '';
+
+        html += '<div class="mb-4">';
+        html += '  <p class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Customer</p>';
+        html += '  <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-3">';
+        html += '    <p class="text-sm font-semibold text-slate-800 dark:text-white">' + esc(customerName) + '</p>';
+        html += '    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">' + esc(customerCode) + ' · ' + esc(customerPhone) + '</p>';
+        html += '  </div>';
+        html += '</div>';
+
+        html += '<div class="mb-4 rounded-lg bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 p-4 text-center">';
+        html += '  <p class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Collection Amount</p>';
+        html += '  <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">' + fmt(amount) + '</p>';
+        html += '</div>';
+
+        html += '<div class="space-y-2 text-sm">';
+        html += '  <div class="flex justify-between gap-2 py-2 border-b border-slate-200 dark:border-slate-700">';
+        html += '    <span class="text-slate-500 dark:text-slate-400">Payment ID</span>';
+        html += '    <span class="font-medium text-slate-800 dark:text-white">#' + esc(id) + '</span>';
+        html += '  </div>';
+        html += '  <div class="flex justify-between gap-2 py-2 border-b border-slate-200 dark:border-slate-700">';
+        html += '    <span class="text-slate-500 dark:text-slate-400">Method</span>';
+        html += '    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300">' + esc(method) + '</span>';
+        html += '  </div>';
+        html += '  <div class="flex justify-between gap-2 py-2 border-b border-slate-200 dark:border-slate-700">';
+        html += '    <span class="text-slate-500 dark:text-slate-400">Date &amp; Time</span>';
+        html += '    <span class="font-medium text-slate-800 dark:text-white">' + esc(paidAt) + '</span>';
+        html += '  </div>';
+        if (dueId) {
+            html += '  <div class="flex justify-between gap-2 py-2 border-b border-slate-200 dark:border-slate-700">';
+            html += '    <span class="text-slate-500 dark:text-slate-400">Linked Due</span>';
+            html += '    <span class="font-medium text-orange-600 dark:text-orange-400">Due #' + esc(dueId) + '</span>';
+            html += '  </div>';
+        }
+        if (note) {
+            html += '  <div class="py-2">';
+            html += '    <p class="text-slate-500 dark:text-slate-400 mb-1">Note</p>';
+            html += '    <p class="text-slate-800 dark:text-white">' + esc(note) + '</p>';
+            html += '  </div>';
+        }
+        html += '</div>';
+
+        detailsBody.innerHTML = html;
+        detailsModal.classList.remove('hidden');
+    };
+
+    if (detailsClose) {
+        detailsClose.addEventListener('click', function () {
+            detailsModal.classList.add('hidden');
+        });
+    }
+    if (detailsModal) {
+        detailsModal.addEventListener('click', function (e) {
+            if (e.target === detailsModal) detailsModal.classList.add('hidden');
+        });
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !detailsModal.classList.contains('hidden')) {
+            detailsModal.classList.add('hidden');
+        }
+    });
+
+    // ═══════════════════════════════════════════
+    // INITIAL
+    // ═══════════════════════════════════════════
+    updateSummary();
+
+})();
+</script>
+{% endblock %}

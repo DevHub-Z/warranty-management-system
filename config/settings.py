@@ -44,6 +44,7 @@ INSTALLED_APPS = [
 
     # Local apps
     'warranty',
+    'due',
 ]
 
 MIDDLEWARE = [
@@ -75,6 +76,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'warranty.context_processors.shop_settings',
+                # ✅ Due Manage
+                'due.context_processors.due_summary',
             ],
         },
     },

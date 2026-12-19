@@ -4,7 +4,7 @@ import io
 import zipfile
 from datetime import datetime
 
-from django.shortcuts import render, redirect, get_object_or_404
+from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import authenticate
@@ -19,6 +19,8 @@ from warranty.models import (
 )
 from warranty.forms import ShopSettingsForm
 from warranty.views.activity_views import log_activity
+
+from due.models import Customer, Due, DuePayment, DueItem
 
 
 # ============================================================
@@ -43,11 +45,17 @@ def settings_page(request):
         form = ShopSettingsForm(instance=shop)
 
     stats = {
+        # Warranty app
         'warranties': Warranty.objects.count(),
         'suppliers': Supplier.objects.count(),
         'couriers': Courier.objects.count(),
         'dispatches': Dispatch.objects.count(),
         'dispatch_items': DispatchItem.objects.count(),
+        # Due app
+        'customers': Customer.objects.count(),
+        'dues': Due.objects.count(),
+        'due_items': DueItem.objects.count(),
+        'payments': DuePayment.objects.count(),
     }
 
     return render(request, 'warranty/settings.html', {
@@ -58,7 +66,7 @@ def settings_page(request):
 
 
 # ============================================================
-# BACKUP — Export JSON
+# BACKUP — Export JSON (warranty + due + settings)
 # ============================================================
 @login_required
 def backup_export_json(request):
@@ -74,14 +82,21 @@ def backup_export_json(request):
         'warranties': [],
         'dispatches': [],
         'dispatch_items': [],
+        # Due app
+        'due_customers': [],
+        'dues': [],
+        'due_items': [],
+        'due_payments': [],
     }
 
+    # ── Shop settings ──
     for s in ShopSettings.objects.all():
         data['shop_settings'].append({
             'name': s.name, 'address': s.address, 'phone': s.phone,
             'email': s.email, 'footer_note': s.footer_note,
         })
 
+    # ── Warranty app ──
     for s in Supplier.objects.all():
         data['suppliers'].append({
             'id': s.pk, 'name': s.name, 'contact_person': s.contact_person,
@@ -130,6 +145,51 @@ def backup_export_json(request):
             'is_replaced': di.is_replaced, 'note': di.note, 'status': di.status,
         })
 
+    # ── Due app ──
+    for c in Customer.objects.all():
+        data['due_customers'].append({
+            'id': c.pk,
+            'customer_id': c.customer_id,
+            'name': c.name,
+            'phone': c.phone,
+            'address': c.address or '',
+            'created_at': c.created_at.isoformat() if c.created_at else None,
+        })
+
+    for d in Due.objects.all():
+        data['dues'].append({
+            'id': d.pk,
+            'customer_id': d.customer_id,
+            'amount': float(d.amount),
+            'invoice_ref': d.invoice_ref or '',
+            'description': d.description or '',
+            'due_date': d.due_date.isoformat() if d.due_date else None,
+            'expected_date': d.expected_date.isoformat() if d.expected_date else None,
+            'remarks': d.remarks or '',
+            'created_at': d.created_at.isoformat() if d.created_at else None,
+        })
+
+    for it in DueItem.objects.all():
+        data['due_items'].append({
+            'id': it.pk,
+            'due_id': it.due_id,
+            'product_name': it.product_name,
+            'qty': float(it.qty),
+            'price': float(it.price),
+            'total': float(it.total),
+        })
+
+    for p in DuePayment.objects.all():
+        data['due_payments'].append({
+            'id': p.pk,
+            'customer_id': p.customer_id,
+            'due_id': p.due_id,
+            'amount': float(p.amount),
+            'payment_method': p.payment_method,
+            'note': p.note or '',
+            'paid_at': p.paid_at.isoformat() if p.paid_at else None,
+        })
+
     response = HttpResponse(
         json.dumps(data, indent=2, ensure_ascii=False),
         content_type='application/json'
@@ -141,7 +201,7 @@ def backup_export_json(request):
 
 
 # ============================================================
-# BACKUP — Export CSV (ZIP)
+# BACKUP — Export CSV (ZIP) — warranty + due
 # ============================================================
 @login_required
 def backup_export_csv(request):
@@ -160,6 +220,7 @@ def backup_export_csv(request):
             writer.writerow(row)
         zf.writestr(filename, sio.getvalue())
 
+    # ── Warranty app ──
     write_csv(
         'suppliers.csv',
         ['id', 'name', 'contact_person', 'phone', 'email', 'address', 'is_active'],
@@ -204,6 +265,45 @@ def backup_export_csv(request):
          for di in DispatchItem.objects.all()]
     )
 
+    # ── Due app ──
+    write_csv(
+        'due_customers.csv',
+        ['id', 'customer_id', 'name', 'phone', 'address', 'created_at'],
+        [[c.pk, c.customer_id, c.name, c.phone, c.address or '',
+          c.created_at.isoformat() if c.created_at else '']
+         for c in Customer.objects.all()]
+    )
+
+    write_csv(
+        'dues.csv',
+        ['id', 'customer_id', 'amount', 'invoice_ref', 'description',
+         'due_date', 'expected_date', 'remarks', 'created_at'],
+        [[d.pk, d.customer_id, float(d.amount), d.invoice_ref or '',
+          d.description or '',
+          d.due_date.isoformat() if d.due_date else '',
+          d.expected_date.isoformat() if d.expected_date else '',
+          d.remarks or '',
+          d.created_at.isoformat() if d.created_at else '']
+         for d in Due.objects.all()]
+    )
+
+    write_csv(
+        'due_items.csv',
+        ['id', 'due_id', 'product_name', 'qty', 'price', 'total'],
+        [[it.pk, it.due_id, it.product_name,
+          float(it.qty), float(it.price), float(it.total)]
+         for it in DueItem.objects.all()]
+    )
+
+    write_csv(
+        'due_payments.csv',
+        ['id', 'customer_id', 'due_id', 'amount', 'payment_method', 'note', 'paid_at'],
+        [[p.pk, p.customer_id, p.due_id or '', float(p.amount),
+          p.payment_method, p.note or '',
+          p.paid_at.isoformat() if p.paid_at else '']
+         for p in DuePayment.objects.all()]
+    )
+
     zf.close()
 
     response = HttpResponse(buffer.getvalue(), content_type='application/zip')
@@ -214,7 +314,7 @@ def backup_export_csv(request):
 
 
 # ============================================================
-# DATABASE — Clear all data (admin only)
+# DATABASE — Clear all data (admin only) — warranty + due
 # ============================================================
 @login_required
 @require_POST
@@ -237,15 +337,25 @@ def database_clear(request):
         }, status=400)
 
     try:
+        # ── Warranty app (order matters for FK) ──
         DispatchItem.objects.all().delete()
         Dispatch.objects.all().delete()
         Warranty.objects.all().delete()
         Supplier.objects.all().delete()
         Courier.objects.all().delete()
 
+        # ── Due app (order matters for FK) ──
+        DueItem.objects.all().delete()
+        DuePayment.objects.all().delete()
+        Due.objects.all().delete()
+        Customer.objects.all().delete()
+
         tables = [
+            # warranty
             'warranty_dispatchitem', 'warranty_dispatch', 'warranty_warranty',
             'warranty_supplier', 'warranty_courier',
+            # due
+            'due_dueitem', 'due_duepayment', 'due_due', 'due_customer',
         ]
 
         with connection.cursor() as cursor:
@@ -273,7 +383,7 @@ def database_clear(request):
         log_activity(request.user, 'database_clear', 'Cleared all data + reset ID sequences', 'Database', None)
         return JsonResponse({
             'success': True,
-            'message': 'All data cleared. IDs will start from 1.',
+            'message': 'All data cleared (warranty + due). IDs will start from 1.',
         })
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
@@ -296,7 +406,7 @@ def database_migrate(request):
 
 
 # ============================================================
-# BACKUP IMPORT — JSON
+# BACKUP IMPORT — JSON (warranty + due + settings)
 # ============================================================
 @login_required
 @require_POST
@@ -320,9 +430,11 @@ def backup_import_json(request):
     counts = {
         'suppliers': 0, 'couriers': 0, 'warranties': 0,
         'dispatches': 0, 'dispatch_items': 0,
+        'due_customers': 0, 'dues': 0, 'due_items': 0, 'due_payments': 0,
     }
 
     try:
+        # ── Shop settings ──
         if data.get('shop_settings'):
             s = ShopSettings.load()
             ss = data['shop_settings'][0]
@@ -333,6 +445,7 @@ def backup_import_json(request):
             s.footer_note = ss.get('footer_note', s.footer_note)
             s.save()
 
+        # ── Warranty app: suppliers, couriers first ──
         for sup in data.get('suppliers', []):
             Supplier.objects.update_or_create(
                 pk=sup.get('id'),
@@ -446,14 +559,102 @@ def backup_import_json(request):
             )
             counts['dispatch_items'] += 1
 
+        # ── Due app: customers first ──
+        for c in data.get('due_customers', []):
+            Customer.objects.update_or_create(
+                pk=c.get('id'),
+                defaults={
+                    'customer_id': c.get('customer_id', ''),
+                    'name': c.get('name', ''),
+                    'phone': c.get('phone', ''),
+                    'address': c.get('address', '') or None,
+                }
+            )
+            counts['due_customers'] += 1
+
+        # ── Dues ──
+        for d in data.get('dues', []):
+            due_date_obj = None
+            if d.get('due_date'):
+                try:
+                    due_date_obj = datetime.strptime(d['due_date'], '%Y-%m-%d').date()
+                except (ValueError, TypeError):
+                    pass
+
+            expected_date_obj = None
+            if d.get('expected_date'):
+                try:
+                    expected_date_obj = datetime.strptime(d['expected_date'], '%Y-%m-%d').date()
+                except (ValueError, TypeError):
+                    pass
+
+            Due.objects.update_or_create(
+                pk=d.get('id'),
+                defaults={
+                    'customer_id': d.get('customer_id'),
+                    'amount': d.get('amount', 0),
+                    'invoice_ref': d.get('invoice_ref') or None,
+                    'description': d.get('description') or None,
+                    'due_date': due_date_obj,
+                    'expected_date': expected_date_obj,
+                    'remarks': d.get('remarks') or None,
+                }
+            )
+            counts['dues'] += 1
+
+        # ── Due items ──
+        for it in data.get('due_items', []):
+            DueItem.objects.update_or_create(
+                pk=it.get('id'),
+                defaults={
+                    'due_id': it.get('due_id'),
+                    'product_name': it.get('product_name', ''),
+                    'qty': it.get('qty', 1),
+                    'price': it.get('price', 0),
+                    'total': it.get('total', 0),
+                }
+            )
+            counts['due_items'] += 1
+
+        # ── Due payments ──
+        for p in data.get('due_payments', []):
+            paid_at_obj = timezone.now()
+            if p.get('paid_at'):
+                try:
+                    # Handle both date-only and full ISO datetime
+                    raw = p['paid_at']
+                    if 'T' in raw:
+                        paid_at_obj = datetime.fromisoformat(raw)
+                    else:
+                        paid_at_obj = datetime.strptime(raw, '%Y-%m-%d')
+                        paid_at_obj = timezone.make_aware(paid_at_obj)
+                except (ValueError, TypeError):
+                    pass
+
+            DuePayment.objects.update_or_create(
+                pk=p.get('id'),
+                defaults={
+                    'customer_id': p.get('customer_id'),
+                    'due_id': p.get('due_id') or None,
+                    'amount': p.get('amount', 0),
+                    'payment_method': p.get('payment_method', 'cash'),
+                    'note': p.get('note') or None,
+                    'paid_at': paid_at_obj,
+                }
+            )
+            counts['due_payments'] += 1
+
         log_activity(request.user, 'backup_import', f'Imported JSON backup: {counts}', 'Database', None)
 
         return JsonResponse({
             'success': True,
             'message': (
-                f"Backup imported: {counts['suppliers']} suppliers, "
-                f"{counts['couriers']} couriers, {counts['warranties']} warranties, "
-                f"{counts['dispatches']} dispatches, {counts['dispatch_items']} items."
+                f"Backup imported — "
+                f"Warranty: {counts['suppliers']} suppliers, {counts['couriers']} couriers, "
+                f"{counts['warranties']} warranties, {counts['dispatches']} dispatches, "
+                f"{counts['dispatch_items']} items · "
+                f"Due: {counts['due_customers']} customers, {counts['dues']} dues, "
+                f"{counts['due_items']} items, {counts['due_payments']} payments."
             ),
             'counts': counts,
         })
@@ -462,7 +663,7 @@ def backup_import_json(request):
 
 
 # ============================================================
-# BACKUP IMPORT — CSV (ZIP)
+# BACKUP IMPORT — CSV (ZIP) — warranty + due
 # ============================================================
 @login_required
 @require_POST
@@ -481,12 +682,21 @@ def backup_import_csv(request):
     counts = {
         'suppliers': 0, 'couriers': 0, 'warranties': 0,
         'dispatches': 0, 'dispatch_items': 0,
+        'due_customers': 0, 'dues': 0, 'due_items': 0, 'due_payments': 0,
     }
+
+    def to_bool(val, default=False):
+        if isinstance(val, bool):
+            return val
+        if val is None:
+            return default
+        return str(val).strip().lower() in ('true', '1', 'yes', 'y')
 
     try:
         with zipfile.ZipFile(file, 'r') as zf:
             names = zf.namelist()
 
+            # ── Warranty: suppliers ──
             if 'suppliers.csv' in names:
                 content = zf.read('suppliers.csv').decode('utf-8')
                 reader = csv.DictReader(io.StringIO(content))
@@ -499,11 +709,12 @@ def backup_import_csv(request):
                             'phone': row.get('phone', ''),
                             'email': row.get('email', ''),
                             'address': row.get('address', ''),
-                            'is_active': row.get('is_active', 'True') == 'True',
+                            'is_active': to_bool(row.get('is_active'), True),
                         }
                     )
                     counts['suppliers'] += 1
 
+            # ── Warranty: couriers ──
             if 'couriers.csv' in names:
                 content = zf.read('couriers.csv').decode('utf-8')
                 reader = csv.DictReader(io.StringIO(content))
@@ -516,11 +727,12 @@ def backup_import_csv(request):
                             'email': row.get('email', ''),
                             'address': row.get('address', ''),
                             'tracking_url': row.get('tracking_url', ''),
-                            'is_active': row.get('is_active', 'True') == 'True',
+                            'is_active': to_bool(row.get('is_active'), True),
                         }
                     )
                     counts['couriers'] += 1
 
+            # ── Warranty: warranties ──
             if 'warranties.csv' in names:
                 content = zf.read('warranties.csv').decode('utf-8')
                 reader = csv.DictReader(io.StringIO(content))
@@ -560,11 +772,12 @@ def backup_import_csv(request):
                             'expiry_date': expiry_date_obj,
                             'delivery_date': delivery_date_obj,
                             'delivery_charge': float(row.get('delivery_charge') or 0),
-                            'delivered_to_customer': row.get('delivered_to_customer', 'False') == 'True',
+                            'delivered_to_customer': to_bool(row.get('delivered_to_customer'), False),
                         }
                     )
                     counts['warranties'] += 1
 
+            # ── Warranty: dispatches ──
             if 'dispatches.csv' in names:
                 content = zf.read('dispatches.csv').decode('utf-8')
                 reader = csv.DictReader(io.StringIO(content))
@@ -589,6 +802,7 @@ def backup_import_csv(request):
                     )
                     counts['dispatches'] += 1
 
+            # ── Warranty: dispatch items ──
             if 'dispatch_items.csv' in names:
                 content = zf.read('dispatch_items.csv').decode('utf-8')
                 reader = csv.DictReader(io.StringIO(content))
@@ -600,24 +814,126 @@ def backup_import_csv(request):
                             'warranty_id': int(row['warranty_id']),
                             'old_serial_number': row.get('old_serial_number', ''),
                             'new_serial_number': row.get('new_serial_number', ''),
-                            'is_replaced': row.get('is_replaced', 'False') == 'True',
+                            'is_replaced': to_bool(row.get('is_replaced'), False),
                             'status': row.get('status', 'pending'),
                         }
                     )
                     counts['dispatch_items'] += 1
+
+            # ═══════════════════════════════════════════
+            # DUE APP
+            # ═══════════════════════════════════════════
+
+            # ── Due: customers ──
+            if 'due_customers.csv' in names:
+                content = zf.read('due_customers.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    Customer.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'customer_id': row.get('customer_id', ''),
+                            'name': row.get('name', ''),
+                            'phone': row.get('phone', ''),
+                            'address': row.get('address', '') or None,
+                        }
+                    )
+                    counts['due_customers'] += 1
+
+            # ── Due: dues ──
+            if 'dues.csv' in names:
+                content = zf.read('dues.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    due_date_obj = None
+                    if row.get('due_date'):
+                        try:
+                            due_date_obj = datetime.strptime(row['due_date'], '%Y-%m-%d').date()
+                        except (ValueError, TypeError):
+                            pass
+
+                    expected_date_obj = None
+                    if row.get('expected_date'):
+                        try:
+                            expected_date_obj = datetime.strptime(row['expected_date'], '%Y-%m-%d').date()
+                        except (ValueError, TypeError):
+                            pass
+
+                    Due.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'customer_id': int(row['customer_id']),
+                            'amount': float(row.get('amount') or 0),
+                            'invoice_ref': row.get('invoice_ref') or None,
+                            'description': row.get('description') or None,
+                            'due_date': due_date_obj,
+                            'expected_date': expected_date_obj,
+                            'remarks': row.get('remarks') or None,
+                        }
+                    )
+                    counts['dues'] += 1
+
+            # ── Due: items ──
+            if 'due_items.csv' in names:
+                content = zf.read('due_items.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    DueItem.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'due_id': int(row['due_id']),
+                            'product_name': row.get('product_name', ''),
+                            'qty': float(row.get('qty') or 1),
+                            'price': float(row.get('price') or 0),
+                            'total': float(row.get('total') or 0),
+                        }
+                    )
+                    counts['due_items'] += 1
+
+            # ── Due: payments ──
+            if 'due_payments.csv' in names:
+                content = zf.read('due_payments.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    paid_at_obj = timezone.now()
+                    if row.get('paid_at'):
+                        try:
+                            raw = row['paid_at']
+                            if 'T' in raw:
+                                paid_at_obj = datetime.fromisoformat(raw)
+                            else:
+                                paid_at_obj = datetime.strptime(raw, '%Y-%m-%d')
+                                paid_at_obj = timezone.make_aware(paid_at_obj)
+                        except (ValueError, TypeError):
+                            pass
+
+                    DuePayment.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'customer_id': int(row['customer_id']),
+                            'due_id': int(row['due_id']) if row.get('due_id') else None,
+                            'amount': float(row.get('amount') or 0),
+                            'payment_method': row.get('payment_method', 'cash'),
+                            'note': row.get('note') or None,
+                            'paid_at': paid_at_obj,
+                        }
+                    )
+                    counts['due_payments'] += 1
 
         log_activity(request.user, 'backup_import', f'Imported CSV backup: {counts}', 'Database', None)
 
         return JsonResponse({
             'success': True,
             'message': (
-                f"Backup imported: {counts['suppliers']} suppliers, "
-                f"{counts['couriers']} couriers, {counts['warranties']} warranties, "
-                f"{counts['dispatches']} dispatches, {counts['dispatch_items']} items."
+                f"Backup imported — "
+                f"Warranty: {counts['suppliers']} suppliers, {counts['couriers']} couriers, "
+                f"{counts['warranties']} warranties, {counts['dispatches']} dispatches, "
+                f"{counts['dispatch_items']} items · "
+                f"Due: {counts['due_customers']} customers, {counts['dues']} dues, "
+                f"{counts['due_items']} items, {counts['due_payments']} payments."
             ),
             'counts': counts,
         })
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
 
-# ===========================================ENd=======================

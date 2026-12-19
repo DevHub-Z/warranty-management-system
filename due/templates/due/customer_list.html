@@ -1,0 +1,714 @@
+{% extends 'base.html' %}
+
+{% block title %}Customers{% endblock %}
+{% block page_title %}Customers{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Customers</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                Manage all due customers
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Export Dropdown -->
+            <div class="relative" id="export-dropdown-wrap">
+                <button type="button" id="export-btn"
+                    class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export
+                </button>
+                <div id="export-menu" class="hidden absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50">
+                    <a href="{% url 'due:customer_export' %}?format=excel{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Excel (.xlsx)
+                    </a>
+                    <a href="{% url 'due:customer_export' %}?format=csv{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        CSV (.csv)
+                    </a>
+                </div>
+            </div>
+
+            <button type="button" id="add-customer-btn"
+               class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Customer
+            </button>
+        </div>
+    </div>
+
+    <!-- State Cards (4) -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <!-- Total Customers -->
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Total Customers</p>
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white mt-1">{{ total_customers }}</p>
+                </div>
+                <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Due Customers -->
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Due Customers</p>
+                    <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">{{ due_customers }}</p>
+                </div>
+                <div class="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Due -->
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Total Due</p>
+                    <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">৳{{ total_due|floatformat:2 }}</p>
+                </div>
+                <div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Collection -->
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Total Collection</p>
+                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">৳{{ total_collection|floatformat:2 }}</p>
+                </div>
+                <div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search + Filter -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4 mb-4">
+        <form method="get" class="flex flex-col md:flex-row gap-3">
+            <div class="flex-1 relative">
+                <input type="text" name="q" value="{{ query }}"
+                    placeholder="Search: customer ID, name, phone, address..."
+                    class="w-full pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder-slate-400">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+
+            <select name="period"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                       dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <option value="all" {% if period == 'all' or not period %}selected{% endif %}>All Time</option>
+                <option value="week" {% if period == 'week' %}selected{% endif %}>This Week</option>
+                <option value="month" {% if period == 'month' %}selected{% endif %}>This Month</option>
+                <option value="year" {% if period == 'year' %}selected{% endif %}>This Year</option>
+            </select>
+
+            <button type="submit"
+                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                Apply
+            </button>
+
+            {% if query or period != 'all' %}
+            <a href="{% url 'due:customer_list' %}"
+               class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition text-center
+                      dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+                Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Table Card -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
+
+        {% if page_obj.object_list %}
+        <!-- Scrollable table body -->
+        <div class="overflow-x-auto overflow-y-auto" style="max-height: 60vh;">
+            <table class="w-full text-sm min-w-[800px]">
+                <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-10">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Customer ID</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Name</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Phone</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Address</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Due</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for c in page_obj %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <td class="px-4 py-3">
+                            <span class="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">{{ c.customer_id }}</span>
+                        </td>
+                        <td class="px-4 py-3">
+                            <p class="font-medium text-slate-800 dark:text-white">{{ c.name }}</p>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300">{{ c.phone }}</td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-300 max-w-xs truncate">
+                            {{ c.address|default:"—" }}
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="text-sm font-semibold text-rose-600 dark:text-rose-400">৳{{ c.total_due|floatformat:2 }}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <div class="inline-flex items-center gap-2">
+                                <!-- View -->
+                                <button type="button"
+                                        data-customer-view="{{ c.pk }}"
+                                        title="View Customer"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition
+                                               dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                    </svg>
+                                </button>
+
+                                <!-- Edit -->
+                                <button type="button"
+                                        data-customer-edit="{{ c.pk }}"
+                                        data-customer-name="{{ c.name }}"
+                                        data-customer-phone="{{ c.phone }}"
+                                        data-customer-address="{{ c.address|default:'' }}"
+                                        title="Edit Customer"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
+                                               dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                </button>
+
+                                <!-- Delete -->
+                                <button type="button"
+                                        data-customer-delete="{{ c.pk }}"
+                                        data-customer-name="{{ c.name }}"
+                                        title="Delete Customer"
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 transition
+                                               dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2 flex-shrink-0">
+            <p class="text-sm text-slate-500 dark:text-slate-400">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+            </p>
+            <div class="flex items-center gap-1">
+                {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}"
+                   class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Prev</a>
+                {% endif %}
+                {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}"
+                   class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="text-center py-16 px-4">
+            <svg class="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+            <p class="text-slate-600 dark:text-slate-400 font-medium">
+                {% if query or period != 'all' %}No customers match your filter{% else %}No customers yet{% endif %}
+            </p>
+            {% if not query and period == 'all' %}
+            <button type="button" id="empty-add-btn"
+               class="inline-block mt-4 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                + Add Customer
+            </button>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- ADD / EDIT CUSTOMER MODAL -->
+<!-- ============================================================ -->
+<div id="customer-form-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6">
+
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 id="customer-form-title" class="text-lg font-semibold text-slate-800 dark:text-white">Add Customer</h3>
+                <p id="customer-form-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Create a new customer</p>
+            </div>
+            <button type="button" id="customer-form-close" class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="customer-form" class="space-y-3" novalidate>
+            {% csrf_token %}
+            <input type="hidden" id="customer-form-pk" value="">
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Customer Name <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" name="name" id="cf-name" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Phone Number <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" name="phone" id="cf-phone" required
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Address</label>
+                <textarea name="address" id="cf-address" rows="2"
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                           dark:bg-slate-800 dark:border-slate-700 dark:text-white"></textarea>
+            </div>
+
+            <p id="cf-error" class="text-xs text-rose-600 hidden"></p>
+
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button type="button" id="customer-form-cancel"
+                    class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                           dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                    Cancel
+                </button>
+                <button type="submit" id="customer-form-save"
+                    class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                    Save
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- VIEW CUSTOMER MODAL -->
+<!-- ============================================================ -->
+<div id="customer-view-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-6">
+
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-10 h-10 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-slate-600 dark:text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Customer Details</h3>
+            </div>
+            <button type="button" id="customer-view-close" class="text-slate-400 hover:text-slate-700 dark:hover:text-white flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div id="customer-view-body" class="space-y-3 text-sm">
+            <p class="text-center py-8 text-slate-500">Loading…</p>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- DELETE CONFIRMATION MODAL -->
+<!-- ============================================================ -->
+<div id="customer-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
+        <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg class="w-7 h-7 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Delete Customer?</h3>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+            Are you sure you want to delete <strong id="cd-name">—</strong>?
+            <br><span class="text-xs text-rose-600 dark:text-rose-400">This action cannot be undone.</span>
+        </p>
+        <div class="flex items-center justify-center gap-3">
+            <button type="button" id="customer-delete-cancel"
+                class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
+                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
+                Cancel
+            </button>
+            <button type="button" id="customer-delete-confirm"
+                class="px-4 py-2 text-sm font-medium text-white bg-rose-600 rounded-lg hover:bg-rose-700 transition">
+                Yes, Delete
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    // ============ TOAST ============
+    function showToast(message, type) {
+        type = type || 'success';
+        const colors = {
+            success: 'bg-emerald-600 text-white',
+            error: 'bg-rose-600 text-white',
+            info: 'bg-indigo-600 text-white',
+            warning: 'bg-amber-600 text-white',
+        };
+        const t = document.createElement('div');
+        t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
+        t.textContent = message;
+        document.getElementById('toast-container').appendChild(t);
+        setTimeout(() => {
+            t.style.opacity = '0';
+            t.style.transform = 'translateX(100%)';
+            setTimeout(() => t.remove(), 300);
+        }, 3000);
+    }
+
+    function getCsrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    function escapeHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    // ============ EXPORT DROPDOWN ============
+    const exportBtn = document.getElementById('export-btn');
+    const exportMenu = document.getElementById('export-menu');
+    const exportWrap = document.getElementById('export-dropdown-wrap');
+
+    if (exportBtn && exportMenu) {
+        exportBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            exportMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', function (e) {
+            if (!exportWrap.contains(e.target)) exportMenu.classList.add('hidden');
+        });
+    }
+
+    // ============ ADD / EDIT MODAL ============
+    const formModal = document.getElementById('customer-form-modal');
+    const form = document.getElementById('customer-form');
+    const formTitle = document.getElementById('customer-form-title');
+    const formSubtitle = document.getElementById('customer-form-subtitle');
+    const formPk = document.getElementById('customer-form-pk');
+    const formError = document.getElementById('cf-error');
+    const saveBtn = document.getElementById('customer-form-save');
+
+    function openAddModal() {
+        form.reset();
+        formPk.value = '';
+        formError.classList.add('hidden');
+        formTitle.textContent = 'Add Customer';
+        formSubtitle.textContent = 'Create a new customer';
+        saveBtn.textContent = 'Save';
+        formModal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('cf-name').focus(), 100);
+    }
+
+    function openEditModal(pk, name, phone, address) {
+        form.reset();
+        formPk.value = pk;
+        document.getElementById('cf-name').value = name || '';
+        document.getElementById('cf-phone').value = phone || '';
+        document.getElementById('cf-address').value = address || '';
+        formError.classList.add('hidden');
+        formTitle.textContent = 'Edit Customer';
+        formSubtitle.textContent = 'Update customer information';
+        saveBtn.textContent = 'Update';
+        formModal.classList.remove('hidden');
+        setTimeout(() => document.getElementById('cf-name').focus(), 100);
+    }
+
+    function closeFormModal() {
+        formModal.classList.add('hidden');
+        formPk.value = '';
+        formError.classList.add('hidden');
+    }
+
+    // Open add
+    document.getElementById('add-customer-btn').addEventListener('click', openAddModal);
+    // empty state add button (if present)
+    const emptyAddBtn = document.getElementById('empty-add-btn');
+    if (emptyAddBtn) emptyAddBtn.addEventListener('click', openAddModal);
+
+    // Open edit
+    document.querySelectorAll('[data-customer-edit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            openEditModal(
+                btn.getAttribute('data-customer-edit'),
+                btn.getAttribute('data-customer-name'),
+                btn.getAttribute('data-customer-phone'),
+                btn.getAttribute('data-customer-address')
+            );
+        });
+    });
+
+    // Close
+    document.getElementById('customer-form-close').addEventListener('click', closeFormModal);
+    document.getElementById('customer-form-cancel').addEventListener('click', closeFormModal);
+    formModal.addEventListener('click', function (e) {
+        if (e.target === formModal) closeFormModal();
+    });
+
+    // Submit add/edit
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        formError.classList.add('hidden');
+
+        const name = document.getElementById('cf-name').value.trim();
+        const phone = document.getElementById('cf-phone').value.trim();
+
+        if (!name) { formError.textContent = 'Customer name is required.'; formError.classList.remove('hidden'); return; }
+        if (!phone) { formError.textContent = 'Phone number is required.'; formError.classList.remove('hidden'); return; }
+
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+
+        try {
+            const pk = formPk.value;
+            const url = pk ? ('/due/customers/' + pk + '/edit/') : '/due/customers/add/';
+            const formData = new FormData(form);
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: formData,
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                closeFormModal();
+                showToast(data.message, 'success');
+                setTimeout(() => window.location.reload(), 600);
+            } else {
+                formError.textContent = data.error || 'Failed.';
+                formError.classList.remove('hidden');
+            }
+        } catch (err) {
+            formError.textContent = 'Something went wrong.';
+            formError.classList.remove('hidden');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = formPk.value ? 'Update' : 'Save';
+        }
+    });
+
+    // ============ VIEW MODAL ============
+    const viewModal = document.getElementById('customer-view-modal');
+    const viewBody = document.getElementById('customer-view-body');
+
+    document.querySelectorAll('[data-customer-view]').forEach(function (btn) {
+        btn.addEventListener('click', async function () {
+            const pk = btn.getAttribute('data-customer-view');
+            viewBody.innerHTML = '<p class="text-center py-8 text-slate-500">Loading…</p>';
+            viewModal.classList.remove('hidden');
+
+            try {
+                const res = await fetch('/due/customers/' + pk + '/detail/', {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                const data = await res.json();
+
+                if (!data.success) {
+                    viewBody.innerHTML = '<p class="text-center py-8 text-rose-600">Failed to load.</p>';
+                    return;
+                }
+
+                const c = data.customer;
+                viewBody.innerHTML =
+                    '<div class="space-y-3">' +
+                        '<div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">' +
+                            '<span class="text-xs text-slate-500 uppercase font-medium">Customer ID</span>' +
+                            '<span class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">' + escapeHtml(c.customer_id) + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-center justify-between">' +
+                            '<span class="text-xs text-slate-500 uppercase font-medium">Name</span>' +
+                            '<span class="font-medium text-slate-800 dark:text-white">' + escapeHtml(c.name) + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-center justify-between">' +
+                            '<span class="text-xs text-slate-500 uppercase font-medium">Phone</span>' +
+                            '<span class="text-slate-800 dark:text-white">' + escapeHtml(c.phone) + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-start justify-between">' +
+                            '<span class="text-xs text-slate-500 uppercase font-medium">Address</span>' +
+                            '<span class="text-slate-800 dark:text-white text-right max-w-[200px]">' + escapeHtml(c.address || '—') + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-700">' +
+                            '<span class="text-xs text-slate-500 uppercase font-medium">Total Due</span>' +
+                            '<span class="font-semibold text-rose-600 dark:text-rose-400">৳' + parseFloat(c.total_due || 0).toFixed(2) + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-center justify-between">' +
+                            '<span class="text-xs text-slate-500 uppercase font-medium">Total Paid</span>' +
+                            '<span class="font-semibold text-emerald-600 dark:text-emerald-400">৳' + parseFloat(c.total_paid || 0).toFixed(2) + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-700 text-xs">' +
+                            '<span class="text-slate-500">Created</span>' +
+                            '<span class="text-slate-600 dark:text-slate-400">' + escapeHtml(c.created_at) + '</span>' +
+                        '</div>' +
+                    '</div>';
+            } catch (err) {
+                viewBody.innerHTML = '<p class="text-center py-8 text-rose-600">Something went wrong.</p>';
+            }
+        });
+    });
+
+    document.getElementById('customer-view-close').addEventListener('click', function () {
+        viewModal.classList.add('hidden');
+    });
+    viewModal.addEventListener('click', function (e) {
+        if (e.target === viewModal) viewModal.classList.add('hidden');
+    });
+
+    // ============ DELETE MODAL ============
+    const deleteModal = document.getElementById('customer-delete-modal');
+    const deleteNameEl = document.getElementById('cd-name');
+    let deletePk = null;
+
+    document.querySelectorAll('[data-customer-delete]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            deletePk = btn.getAttribute('data-customer-delete');
+            deleteNameEl.textContent = btn.getAttribute('data-customer-name') || 'this customer';
+            deleteModal.classList.remove('hidden');
+        });
+    });
+
+    document.getElementById('customer-delete-cancel').addEventListener('click', function () {
+        deleteModal.classList.add('hidden');
+        deletePk = null;
+    });
+    deleteModal.addEventListener('click', function (e) {
+        if (e.target === deleteModal) {
+            deleteModal.classList.add('hidden');
+            deletePk = null;
+        }
+    });
+
+    document.getElementById('customer-delete-confirm').addEventListener('click', async function () {
+        if (!deletePk) return;
+        const btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Deleting...';
+
+        try {
+            const res = await fetch('/due/customers/' + deletePk + '/delete/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCsrfToken(),
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                deleteModal.classList.add('hidden');
+                showToast(data.message || 'Customer deleted.', 'success');
+                setTimeout(() => window.location.reload(), 600);
+            } else {
+                showToast(data.error || 'Delete failed.', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Yes, Delete';
+            }
+        } catch (err) {
+            showToast('Something went wrong.', 'error');
+            btn.disabled = false;
+            btn.textContent = 'Yes, Delete';
+        }
+    });
+
+    // ============ ESC TO CLOSE ============
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            [formModal, viewModal, deleteModal].forEach(function (m) {
+                if (m && !m.classList.contains('hidden')) m.classList.add('hidden');
+            });
+        }
+    });
+})();
+</script>
+{% endblock %}

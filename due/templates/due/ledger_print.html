@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Ledger — {{ customer.name }}</title>
+    <style>
+        /* ── A4 page setup ── */
+        @page {
+            size: A4;
+            margin: 14mm 12mm;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1e293b;
+            background: #ffffff;
+        }
+
+        body {
+            padding: 16mm 12mm;
+        }
+
+        /* ── Print rules ── */
+        @media print {
+            .no-print { display: none !important; }
+            body {
+                padding: 0;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            table { page-break-inside: auto; }
+            tr { page-break-inside: avoid; page-break-after: auto; }
+            thead { display: table-header-group; }
+            tfoot { display: table-footer-group; }
+        }
+
+        /* ── Screen preview ── */
+        @media screen {
+            body { background: #f1f5f9; }
+            .sheet {
+                max-width: 210mm;
+                min-height: 297mm;
+                margin: 0 auto;
+                background: #ffffff;
+                padding: 14mm 12mm;
+                box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            }
+        }
+
+        @media print {
+            .sheet {
+                max-width: none;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+        }
+
+        /* ── Shop header (TOP CENTER) ── */
+        .shop-header {
+            text-align: center;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 2px solid #1e293b;
+        }
+        .shop-name {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0 0 3px;
+            letter-spacing: -0.5px;
+        }
+        .shop-meta {
+            font-size: 10.5px;
+            color: #475569;
+            margin: 2px 0 0;
+            line-height: 1.5;
+        }
+        .shop-meta span {
+            margin: 0 6px;
+        }
+        .statement-title {
+            margin-top: 10px;
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: #4f46e5;
+            padding: 2px 10px;
+            border: 1.5px solid #4f46e5;
+            border-radius: 999px;
+        }
+
+        /* ── Customer info + outstanding (inline, no cards) ── */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 20px;
+            padding: 0 0 10px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .info-left {
+            font-size: 11px;
+            line-height: 1.5;
+            color: #475569;
+        }
+        .info-left .cust-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0 0 1px;
+        }
+        .info-left .cust-line {
+            margin: 0;
+        }
+        .info-right {
+            text-align: right;
+            font-size: 11px;
+            line-height: 1.5;
+            color: #475569;
+            flex-shrink: 0;
+        }
+        .info-right .bal-label {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748b;
+            margin: 0;
+        }
+        .info-right .bal-value {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0;
+            line-height: 1.2;
+        }
+        .bal-due { color: #e11d48; }
+        .bal-clear { color: #059669; }
+
+        /* ── Table ── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+        thead tr {
+            background: #1e293b;
+            color: #ffffff;
+        }
+        thead th {
+            padding: 7px 8px;
+            text-align: left;
+            font-size: 9.5px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        thead th.right { text-align: right; }
+        thead th.center { text-align: center; }
+
+        tbody td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            vertical-align: top;
+        }
+        tbody tr:nth-child(even) { background: #f8fafc; }
+        tbody td.right { text-align: right; }
+        tbody td.center { text-align: center; }
+        tbody td.date { white-space: nowrap; font-size: 10px; color: #475569; }
+        tbody td.desc { color: #475569; }
+
+        .badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .badge-due { background: #fff7ed; color: #c2410c; }
+        .badge-pay { background: #ecfdf5; color: #047857; }
+
+        .amt-debit { color: #ea580c; font-weight: 600; }
+        .amt-credit { color: #059669; font-weight: 600; }
+        .amt-balance { font-weight: 700; }
+        .amt-empty { color: #cbd5e1; }
+
+        tfoot tr {
+            background: #f1f5f9;
+            font-weight: 700;
+        }
+        tfoot td {
+            padding: 8px;
+            border-top: 2px solid #1e293b;
+            font-size: 12px;
+        }
+        tfoot td.right { text-align: right; }
+
+        /* ── Signature section ── */
+        .signature-section {
+            margin-top: 36px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+        }
+        .signature-block {
+            text-align: center;
+        }
+        .signature-line {
+            border-top: 1.5px solid #1e293b;
+            margin-top: 56px;
+            padding-top: 6px;
+        }
+        .signature-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #1e293b;
+            margin: 0;
+        }
+        .signature-sub {
+            font-size: 9.5px;
+            color: #64748b;
+            margin: 2px 0 0;
+        }
+
+        /* ── Footer ── */
+        .footer {
+            margin-top: 18px;
+            padding-top: 10px;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            font-size: 10px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Print button (hidden when printing) -->
+    <div class="no-print" style="max-width:210mm; margin:0 auto 12px; text-align:right;">
+        <button onclick="window.print()"
+                style="padding:8px 18px; border:none; border-radius:8px; background:#4f46e5; color:#fff;
+                       font-size:13px; font-weight:600; cursor:pointer;">
+            🖨 Print / Save as PDF
+        </button>
+    </div>
+
+    <!-- A4 sheet -->
+    <div class="sheet">
+
+        <!-- ── Shop header (TOP CENTER) ── -->
+        <div class="shop-header">
+            <h1 class="shop-name">{{ shop.name|default:"Your Shop Name" }}</h1>
+            <p class="shop-meta">
+                {% if shop.address %}{{ shop.address }}{% endif %}
+                {% if shop.address and shop.phone %}<span>•</span>{% endif %}
+                {% if shop.phone %}📞 {{ shop.phone }}{% endif %}
+                {% if shop.email %}<span>•</span>✉ {{ shop.email }}{% endif %}
+            </p>
+            <div>
+                <span class="statement-title">Customer Ledger Statement</span>
+            </div>
+        </div>
+
+        <!-- ── Customer info + outstanding (inline, compact) ── -->
+        <div class="info-row">
+            <div class="info-left">
+                <p class="cust-name">{{ customer.name }}</p>
+                <p class="cust-line">{{ customer.phone }}</p>
+                {% if customer.address %}
+                    <p class="cust-line">{{ customer.address }}</p>
+                {% endif %}
+            </div>
+            <div class="info-right">
+                <p class="bal-label">Outstanding Balance</p>
+                <p class="bal-value {% if outstanding > 0 %}bal-due{% else %}bal-clear{% endif %}">
+                    ৳{{ outstanding|floatformat:2 }}
+                </p>
+                <p class="cust-line">As of {{ printed_at }}</p>
+            </div>
+        </div>
+
+        <!-- ── Transaction table ── -->
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th class="center">Type</th>
+                    <th>Description</th>
+                    <th class="right">Debit</th>
+                    <th class="right">Credit</th>
+                    <th class="right">Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td class="date">{{ r.date }}</td>
+                    <td class="center">
+                        {% if r.type == 'due' %}
+                            <span class="badge badge-due">DUE</span>
+                        {% else %}
+                            <span class="badge badge-pay">PAY</span>
+                        {% endif %}
+                    </td>
+                    <td class="desc">{{ r.description }}</td>
+                    <td class="right">
+                        {% if r.debit %}
+                            <span class="amt-debit">৳{{ r.debit|floatformat:2 }}</span>
+                        {% else %}
+                            <span class="amt-empty">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="right">
+                        {% if r.credit %}
+                            <span class="amt-credit">৳{{ r.credit|floatformat:2 }}</span>
+                        {% else %}
+                            <span class="amt-empty">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="right amt-balance {% if r.balance > 0 %}bal-due{% else %}bal-clear{% endif %}">
+                        ৳{{ r.balance|floatformat:2 }}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="padding:24px; text-align:center; color:#94a3b8;">
+                        No transactions recorded yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="3" class="right">Totals</td>
+                    <td class="right amt-debit">৳{{ total_debit|floatformat:2 }}</td>
+                    <td class="right amt-credit">৳{{ total_credit|floatformat:2 }}</td>
+                    <td class="right {% if outstanding > 0 %}bal-due{% else %}bal-clear{% endif %}">
+                        ৳{{ outstanding|floatformat:2 }}
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- ── Signature section ── -->
+        <div class="signature-section">
+            <div class="signature-block">
+                <div class="signature-line">
+                    <p class="signature-label">Customer Signature</p>
+                    <p class="signature-sub">{{ customer.name }}</p>
+                </div>
+            </div>
+            <div class="signature-block">
+                <div class="signature-line">
+                    <p class="signature-label">Authorized Signature</p>
+                    <p class="signature-sub">Date: ____________</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Footer ── -->
+        <div class="footer">
+            <p>— End of statement —</p>
+            {% if shop.footer_note %}
+                <p>{{ shop.footer_note }}</p>
+            {% else %}
+                <p>This is a computer-generated statement. No signature required.</p>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Auto-print on load -->
+    <script>
+        window.addEventListener('load', function () {
+            setTimeout(function () { window.print(); }, 300);
+        });
+    </script>
+
+</body>
+</html>

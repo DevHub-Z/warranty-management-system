@@ -11,10 +11,11 @@ urlpatterns = [
     path('login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(template_name='logout.html'), name='logout'),
 
-    # Warranty app
-    path('', include('warranty.urls')),
+    # ✅ due আগে (নির্দিষ্ট prefix)
+    path('due/', include('due.urls')),
 
-    
+    # warranty পরে (catch-all)
+    path('', include('warranty.urls')),
 ]
 
 # Serve media/static in development

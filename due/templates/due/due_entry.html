@@ -1,0 +1,828 @@
+{% extends 'base.html' %}
+{% block title %}Due Entry{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-slate-800 dark:text-white">Due Entry</h1>
+            <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Add a new due for a customer
+            </p>
+        </div>
+        <a href="{% url 'due:customer_list' %}"
+           class="inline-flex items-center gap-1.5 text-xs md:text-sm text-slate-500 hover:text-orange-600
+                  dark:text-slate-400 dark:hover:text-orange-400 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to Customers
+        </a>
+    </div>
+
+    <!-- ═══════════ 2-COLUMN LAYOUT (70/30) ═══════════ -->
+    <form id="due-entry-form" class="grid grid-cols-1 lg:grid-cols-10 gap-5 items-start">
+
+        <!-- ═══════════════════════════════════════════
+             LEFT COLUMN — 70%
+        ═══════════════════════════════════════════ -->
+        <div class="lg:col-span-7">
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-5 space-y-4">
+
+                <!-- ── Row 1: Customer + Date ── -->
+                <div class="grid grid-cols-1 sm:grid-cols-10 gap-3 items-start">
+
+                    <!-- Customer search -->
+                    <div class="sm:col-span-7 relative">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Customer Name <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <div class="relative flex-1">
+                                <input type="text" id="customer-search-input" autocomplete="off"
+                                       placeholder="Search by name / phone / customer ID..."
+                                       class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                              bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                              focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                              transition">
+                                <input type="hidden" id="customer_id" value="">
+
+                                <!-- Dropdown -->
+                                <div id="customer-dropdown"
+                                     class="hidden absolute z-30 mt-1 w-full max-h-64 overflow-y-auto
+                                            bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700
+                                            rounded-lg shadow-lg divide-y divide-slate-100 dark:divide-slate-700">
+                                    <!-- JS injects rows here -->
+                                </div>
+                            </div>
+
+                            <!-- Add Customer button -->
+                            <button type="button" id="add-customer-btn"
+                                    class="w-10 h-10 rounded-lg bg-orange-500 hover:bg-orange-600 text-white
+                                           flex items-center justify-center flex-shrink-0 transition"
+                                    title="Add new customer">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <!-- Selected customer badge -->
+                        <div id="selected-customer"
+                             class="hidden mt-2 flex items-center gap-2 px-3 py-2 rounded-lg
+                                    bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800">
+                            <svg class="w-4 h-4 text-orange-600 dark:text-orange-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span id="selected-customer-text" class="text-sm text-orange-700 dark:text-orange-300 flex-1 truncate"></span>
+                            <button type="button" id="clear-customer"
+                                    class="text-orange-600 hover:text-orange-800 dark:text-orange-400 p-0.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Date -->
+                    <div class="sm:col-span-3">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Date <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="date" id="date" value="{{ today }}" required
+                               class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                      bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                      focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                      transition">
+                    </div>
+                </div>
+
+                <!-- ── Row 2: Products ── -->
+                <div class="bg-slate-50 dark:bg-slate-900/50 rounded-lg border border-slate-200 dark:border-slate-700 p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300">
+                            Products
+                        </label>
+                        <button type="button" id="add-product-btn"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium
+                                       bg-orange-500 hover:bg-orange-600 text-white transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                            </svg>
+                            Add Product
+                        </button>
+                    </div>
+
+                    <div id="products-table-wrap" class="hidden overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-left text-xs font-semibold text-slate-500 dark:text-slate-400
+                                           uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                                    <th class="py-2 pr-2">Product Name</th>
+                                    <th class="py-2 px-2 w-20">Qty</th>
+                                    <th class="py-2 px-2 w-28">Price</th>
+                                    <th class="py-2 px-2 w-28">Total</th>
+                                    <th class="py-2 pl-2 w-10"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="products-container" class="divide-y divide-slate-100 dark:divide-slate-700">
+                                <!-- JS rows inject here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="products-empty" class="text-center py-4 text-sm text-slate-400 dark:text-slate-500">
+                        No products yet. Click "Add Product".
+                    </div>
+                </div>
+
+                <!-- ── Row 3: Direct Due | Expected Date ── -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Direct Due Amount <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="number" id="direct_due" min="0" step="0.01" placeholder="0.00"
+                               class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                      bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                      focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                      transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Expected Date
+                        </label>
+                        <input type="date" id="expected_date"
+                               class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                      bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                      focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                      transition">
+                    </div>
+                </div>
+
+                <!-- ── Row 4: Paid | Note ── -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Paid Amount
+                        </label>
+                        <input type="number" id="paid_amount" min="0" step="0.01" placeholder="0.00"
+                               class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                      bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                      focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                      transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                            Note
+                        </label>
+                        <input type="text" id="remarks" placeholder="Optional note..."
+                               class="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600
+                                      bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                      focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
+                                      transition">
+                    </div>
+                </div>
+
+                <!-- ── Save / Reset ── -->
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" id="reset-btn"
+                            class="px-4 py-2.5 rounded-lg text-sm font-medium
+                                   border border-slate-300 dark:border-slate-600
+                                   text-slate-700 dark:text-slate-300
+                                   hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                        Reset
+                    </button>
+                    <button type="submit" id="save-btn"
+                            class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium
+                                   bg-orange-500 hover:bg-orange-600 text-white transition
+                                   disabled:opacity-50 disabled:cursor-not-allowed
+                                   w-full sm:w-4/5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M5 13l4 4L19 7" />
+                        </svg>
+                        Save Due
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════
+             RIGHT COLUMN — 30%
+        ═══════════════════════════════════════════ -->
+        <div class="lg:col-span-3 lg:sticky lg:top-4 space-y-4">
+
+            <!-- ── BOX 1: THIS ENTRY ── -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg p-5">
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    This Entry
+                </h3>
+
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600 dark:text-slate-400">Direct Due:</span>
+                        <span id="summary-direct" class="font-bold text-orange-600 dark:text-orange-400">৳0.00</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600 dark:text-slate-400">Products:</span>
+                        <span id="summary-products" class="font-bold text-orange-600 dark:text-orange-400">৳0.00</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600 dark:text-slate-400">Paid:</span>
+                        <span id="summary-paid" class="font-bold text-emerald-600 dark:text-emerald-400">৳0.00</span>
+                    </div>
+                    <div class="flex justify-between gap-2 pt-3 border-t-2 border-slate-200 dark:border-slate-700">
+                        <span class="font-semibold text-slate-800 dark:text-white">Remaining / Due:</span>
+                        <span id="summary-remaining" class="font-bold text-lg text-orange-600 dark:text-orange-400">৳0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── BOX 2: BALANCE ── -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg p-5">
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-white mb-4 flex items-center gap-2">
+                    <svg class="w-4 h-4 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3" />
+                    </svg>
+                    Balance
+                </h3>
+
+                <div class="space-y-3 text-sm">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600 dark:text-slate-400">Previous Due:</span>
+                        <span id="summary-previous" class="font-bold text-orange-600 dark:text-orange-400">৳0.00</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-600 dark:text-slate-400">This Entry:</span>
+                        <span id="summary-remaining-2" class="font-bold text-orange-600 dark:text-orange-400">৳0.00</span>
+                    </div>
+                    <div class="flex justify-between gap-2 pt-3 border-t-2 border-slate-200 dark:border-slate-700">
+                        <span class="font-semibold text-slate-800 dark:text-white">Total Balance:</span>
+                        <span id="summary-balance" class="font-bold text-lg text-orange-600 dark:text-orange-400">৳0.00</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </form>
+</div>
+
+
+<!-- ═══════════════════════════════════════════
+     ADD CUSTOMER MODAL
+═══════════════════════════════════════════ -->
+<div id="customer-add-modal"
+     class="hidden fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-2xl w-full max-w-md">
+        <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="text-sm font-semibold text-slate-800 dark:text-white">Add New Customer</h3>
+            <button type="button" id="customer-modal-close"
+                    class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <form id="customer-add-form" class="p-4 space-y-3">
+            <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Name <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="new-customer-name" required
+                       class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                              bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                              focus:outline-none focus:ring-2 focus:ring-orange-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Phone <span class="text-rose-500">*</span>
+                </label>
+                <input type="text" id="new-customer-phone" required
+                       class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                              bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                              focus:outline-none focus:ring-2 focus:ring-orange-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+                    Address
+                </label>
+                <textarea id="new-customer-address" rows="2"
+                          class="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                                 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                                 focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" id="customer-modal-cancel"
+                        class="px-3 py-2 rounded-lg text-sm font-medium
+                               border border-slate-300 dark:border-slate-600
+                               text-slate-700 dark:text-slate-300
+                               hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    Cancel
+                </button>
+                <button type="submit" id="customer-modal-save"
+                        class="px-4 py-2 rounded-lg text-sm font-medium
+                               bg-orange-500 hover:bg-orange-600 text-white transition
+                               disabled:opacity-50">
+                    Save Customer
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    // ── Helpers ──
+    function getCsrfToken() {
+        var m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    function fmt(n) {
+        return '৳' + (Number(n) || 0).toFixed(2);
+    }
+
+    function esc(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // ═══════════════════════════════════════════
+    // TOAST
+    // ═══════════════════════════════════════════
+    if (typeof window.showToast !== 'function') {
+        window.showToast = function (message, type) {
+            type = type || 'info';
+            var container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                container.className = 'fixed inset-0 z-[100] flex items-center justify-center pointer-events-none';
+                document.body.appendChild(container);
+            }
+
+            var colors = {
+                success: 'bg-emerald-500 text-white',
+                error:   'bg-rose-500 text-white',
+                warning: 'bg-amber-500 text-white',
+                info:    'bg-slate-800 text-white'
+            };
+            var icons = {
+                success: 'M5 13l4 4L19 7',
+                error:   'M6 18L18 6M6 6l12 12',
+                warning: 'M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+                info:    'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z'
+            };
+
+            var toast = document.createElement('div');
+            toast.className = 'flex items-center gap-3 px-5 py-3 rounded-xl shadow-2xl text-sm font-medium ' +
+                              (colors[type] || colors.info) +
+                              ' opacity-0 scale-90 transition-all duration-300 pointer-events-auto';
+            toast.innerHTML =
+                '<svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                    '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="' + (icons[type] || icons.info) + '" />' +
+                '</svg>' +
+                '<span>' + esc(message) + '</span>';
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(function () {
+                toast.classList.remove('opacity-0', 'scale-90');
+            });
+
+            setTimeout(function () {
+                toast.classList.add('opacity-0', 'scale-90');
+                setTimeout(function () { toast.remove(); }, 300);
+            }, 2500);
+        };
+    }
+
+    // ═══════════════════════════════════════════
+    // CUSTOMER SEARCH
+    // ═══════════════════════════════════════════
+    var searchInput = document.getElementById('customer-search-input');
+    var dropdown = document.getElementById('customer-dropdown');
+    var hiddenId = document.getElementById('customer_id');
+    var selectedBox = document.getElementById('selected-customer');
+    var selectedText = document.getElementById('selected-customer-text');
+    var clearBtn = document.getElementById('clear-customer');
+
+    var previousDue = 0;
+
+    function showDropdown(customers) {
+        dropdown.innerHTML = '';
+        if (!customers || customers.length === 0) {
+            dropdown.innerHTML = '<div class="px-3 py-3 text-sm text-slate-500 dark:text-slate-400">No customers found</div>';
+            dropdown.classList.remove('hidden');
+            return;
+        }
+        customers.forEach(function (c) {
+            var row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'w-full text-left px-3 py-2.5 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition';
+            row.innerHTML =
+                '<div class="flex items-center justify-between gap-2">' +
+                    '<div class="min-w-0">' +
+                        '<p class="text-sm font-medium text-slate-800 dark:text-white truncate">' + esc(c.name) + '</p>' +
+                        '<p class="text-xs text-slate-500 dark:text-slate-400">' + esc(c.customer_id) + ' · ' + esc(c.phone) + '</p>' +
+                    '</div>' +
+                    '<span class="text-xs font-semibold text-rose-600 dark:text-rose-400 flex-shrink-0">' + fmt(c.total_due) + '</span>' +
+                '</div>';
+            row.addEventListener('click', function () { selectCustomer(c); });
+            dropdown.appendChild(row);
+        });
+        dropdown.classList.remove('hidden');
+    }
+
+    function hideDropdown() {
+        dropdown.classList.add('hidden');
+    }
+
+    function selectCustomer(c) {
+        hiddenId.value = c.id;
+        selectedText.textContent = c.name + ' · ' + c.customer_id + ' · ' + c.phone;
+        selectedBox.classList.remove('hidden');
+        searchInput.value = c.name;
+        hideDropdown();
+
+        previousDue = Number(c.total_due) || 0;
+        updateSummary();
+    }
+
+    function clearCustomer() {
+        hiddenId.value = '';
+        selectedBox.classList.add('hidden');
+        searchInput.value = '';
+        previousDue = 0;
+        updateSummary();
+    }
+
+    function fetchCustomers(q) {
+        fetch('/due/due/entry/customer-search/?q=' + encodeURIComponent(q), {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.success) showDropdown(d.customers);
+            })
+            .catch(function () { /* ignore */ });
+    }
+
+    var typingTimer = null;
+    searchInput.addEventListener('input', function () {
+        clearTimeout(typingTimer);
+        var val = this.value;
+        typingTimer = setTimeout(function () { fetchCustomers(val); }, 250);
+    });
+
+    searchInput.addEventListener('focus', function () {
+        fetchCustomers(this.value);
+    });
+
+    searchInput.addEventListener('click', function () {
+        fetchCustomers(this.value);
+    });
+
+    clearBtn.addEventListener('click', clearCustomer);
+
+    document.addEventListener('click', function (e) {
+        if (!dropdown.contains(e.target) && e.target !== searchInput) {
+            hideDropdown();
+        }
+    });
+
+    // ═══════════════════════════════════════════
+    // ADD CUSTOMER MODAL
+    // ═══════════════════════════════════════════
+    var addCustBtn = document.getElementById('add-customer-btn');
+    var custModal = document.getElementById('customer-add-modal');
+    var custModalClose = document.getElementById('customer-modal-close');
+    var custModalCancel = document.getElementById('customer-modal-cancel');
+    var custAddForm = document.getElementById('customer-add-form');
+    var newName = document.getElementById('new-customer-name');
+    var newPhone = document.getElementById('new-customer-phone');
+    var newAddress = document.getElementById('new-customer-address');
+    var custModalSave = document.getElementById('customer-modal-save');
+
+    function openCustModal() {
+        custModal.classList.remove('hidden');
+        setTimeout(function () { newName.focus(); }, 50);
+    }
+
+    function closeCustModal() {
+        custModal.classList.add('hidden');
+        custAddForm.reset();
+    }
+
+    addCustBtn.addEventListener('click', openCustModal);
+    custModalClose.addEventListener('click', closeCustModal);
+    custModalCancel.addEventListener('click', closeCustModal);
+
+    custModal.addEventListener('click', function (e) {
+        if (e.target === custModal) closeCustModal();
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !custModal.classList.contains('hidden')) {
+            closeCustModal();
+        }
+    });
+
+    custAddForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        var name = newName.value.trim();
+        var phone = newPhone.value.trim();
+        var address = newAddress.value.trim();
+
+        if (!name || !phone) {
+            showToast('Name and phone are required', 'error');
+            return;
+        }
+
+        custModalSave.disabled = true;
+
+        fetch('/due/customers/add/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ name: name, phone: phone, address: address })
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.success) {
+                    showToast(d.message || 'Customer added', 'success');
+                    closeCustModal();
+                    if (d.customer) {
+                        selectCustomer({
+                            id: d.customer.id,
+                            customer_id: d.customer.customer_id,
+                            name: d.customer.name,
+                            phone: d.customer.phone,
+                            address: d.customer.address || '',
+                            total_due: 0
+                        });
+                    }
+                } else {
+                    showToast(d.message || d.error || 'Add failed', 'error');
+                }
+            })
+            .catch(function () {
+                showToast('Network error', 'error');
+            })
+            .finally(function () {
+                custModalSave.disabled = false;
+            });
+    });
+
+    // ═══════════════════════════════════════════
+    // PRODUCTS
+    // ═══════════════════════════════════════════
+    var productsContainer = document.getElementById('products-container');
+    var productsTableWrap = document.getElementById('products-table-wrap');
+    var productsEmpty = document.getElementById('products-empty');
+    var addProductBtn = document.getElementById('add-product-btn');
+
+    function refreshProductsVisibility() {
+        var count = productsContainer.querySelectorAll('.product-row').length;
+        if (count > 0) {
+            productsTableWrap.classList.remove('hidden');
+            productsEmpty.classList.add('hidden');
+        } else {
+            productsTableWrap.classList.add('hidden');
+            productsEmpty.classList.remove('hidden');
+        }
+    }
+
+    function addProductRow() {
+        var tr = document.createElement('tr');
+        tr.className = 'product-row';
+        tr.innerHTML =
+            '<td class="py-2 pr-2">' +
+                '<input type="text" placeholder="Product name" class="p-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">' +
+            '</td>' +
+            '<td class="py-2 px-2">' +
+                '<input type="number" min="0" step="0.01" placeholder="Qty" class="p-qty w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">' +
+            '</td>' +
+            '<td class="py-2 px-2">' +
+                '<input type="number" min="0" step="0.01" placeholder="Price" class="p-price w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-orange-500">' +
+            '</td>' +
+            '<td class="py-2 px-2">' +
+                '<input type="text" readonly placeholder="Total" class="p-total w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-white text-sm font-medium">' +
+            '</td>' +
+            '<td class="py-2 pl-2">' +
+                '<button type="button" class="p-remove w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/20 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">' +
+                    '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">' +
+                        '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />' +
+                    '</svg>' +
+                '</button>' +
+            '</td>';
+
+        productsContainer.appendChild(tr);
+        refreshProductsVisibility();
+        updateProductTotals();
+    }
+
+    addProductBtn.addEventListener('click', addProductRow);
+
+    productsContainer.addEventListener('input', function (e) {
+        if (e.target.classList.contains('p-qty') || e.target.classList.contains('p-price')) {
+            updateProductTotals();
+        }
+    });
+
+    productsContainer.addEventListener('click', function (e) {
+        if (e.target.closest('.p-remove')) {
+            e.target.closest('.product-row').remove();
+            refreshProductsVisibility();
+            updateProductTotals();
+        }
+    });
+
+    function updateProductTotals() {
+        var rows = productsContainer.querySelectorAll('.product-row');
+        var total = 0;
+        rows.forEach(function (row) {
+            var qty = parseFloat(row.querySelector('.p-qty').value) || 0;
+            var price = parseFloat(row.querySelector('.p-price').value) || 0;
+            var lineTotal = qty * price;
+            row.querySelector('.p-total').value = lineTotal.toFixed(2);
+            total += lineTotal;
+        });
+        updateSummary();
+    }
+
+    // ═══════════════════════════════════════════
+    // SUMMARY
+    // ═══════════════════════════════════════════
+    var directDueInput = document.getElementById('direct_due');
+    var paidAmountInput = document.getElementById('paid_amount');
+
+    function updateSummary() {
+        var directDue = parseFloat(directDueInput.value) || 0;
+        var paid = parseFloat(paidAmountInput.value) || 0;
+        var productsTotal = 0;
+        productsContainer.querySelectorAll('.product-row').forEach(function (row) {
+            var qty = parseFloat(row.querySelector('.p-qty').value) || 0;
+            var price = parseFloat(row.querySelector('.p-price').value) || 0;
+            productsTotal += qty * price;
+        });
+
+        var remainingDue = directDue + productsTotal - paid;
+        var totalBalance = previousDue + remainingDue;
+
+        // BOX 1
+        document.getElementById('summary-direct').textContent = fmt(directDue);
+        document.getElementById('summary-products').textContent = fmt(productsTotal);
+        document.getElementById('summary-paid').textContent = fmt(paid);
+        document.getElementById('summary-remaining').textContent = fmt(remainingDue);
+
+        // BOX 2
+        document.getElementById('summary-previous').textContent = fmt(previousDue);
+        document.getElementById('summary-remaining-2').textContent = fmt(remainingDue);
+        document.getElementById('summary-balance').textContent = fmt(totalBalance);
+    }
+
+    directDueInput.addEventListener('input', updateSummary);
+    paidAmountInput.addEventListener('input', updateSummary);
+
+    // ═══════════════════════════════════════════
+    // RESET
+    // ═══════════════════════════════════════════
+    document.getElementById('reset-btn').addEventListener('click', function () {
+        document.getElementById('due-entry-form').reset();
+        productsContainer.innerHTML = '';
+        refreshProductsVisibility();
+        clearCustomer();
+        document.getElementById('date').value = '{{ today }}';
+        directDueInput.value = '';
+        paidAmountInput.value = '';
+        updateSummary();
+    });
+
+    // ═══════════════════════════════════════════
+    // SAVE
+    // ═══════════════════════════════════════════
+    var formEl = document.getElementById('due-entry-form');
+    var saveBtn = document.getElementById('save-btn');
+
+    function submitDue() {
+        if (!hiddenId.value) {
+            showToast('Please select a customer', 'error');
+            return;
+        }
+
+        var dateVal = document.getElementById('date').value;
+        if (!dateVal) {
+            showToast('Date is required', 'error');
+            return;
+        }
+
+        var products = [];
+        productsContainer.querySelectorAll('.product-row').forEach(function (row) {
+            var name = row.querySelector('.p-name').value.trim();
+            var qty = parseFloat(row.querySelector('.p-qty').value) || 0;
+            var price = parseFloat(row.querySelector('.p-price').value) || 0;
+            if (name && qty > 0) {
+                products.push({ product_name: name, qty: qty, price: price });
+            }
+        });
+
+        var directDue = parseFloat(directDueInput.value) || 0;
+        var paid = parseFloat(paidAmountInput.value) || 0;
+
+        if (directDue + products.reduce(function (s, p) { return s + p.qty * p.price; }, 0) <= 0) {
+            showToast('Due amount must be greater than 0', 'error');
+            return;
+        }
+
+        var payload = {
+            customer_id: parseInt(hiddenId.value, 10),
+            date: dateVal,
+            direct_due: directDue,
+            products: products,
+            paid_amount: paid,
+            expected_date: document.getElementById('expected_date').value || null,
+            remarks: document.getElementById('remarks').value.trim()
+        };
+
+        saveBtn.disabled = true;
+
+        fetch('/due/due/entry/save/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken(),
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify(payload)
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d.success) {
+                    showToast(d.message, 'success');
+                    formEl.reset();
+                    productsContainer.innerHTML = '';
+                    refreshProductsVisibility();
+                    clearCustomer();
+                    document.getElementById('date').value = '{{ today }}';
+                    directDueInput.value = '';
+                    paidAmountInput.value = '';
+                    updateSummary();
+                } else {
+                    showToast(d.message || 'Save failed', 'error');
+                }
+            })
+            .catch(function () {
+                showToast('Network error', 'error');
+            })
+            .finally(function () {
+                saveBtn.disabled = false;
+            });
+    }
+
+    formEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        submitDue();
+    });
+
+    // Shift+Enter → save
+    formEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.shiftKey) {
+            e.preventDefault();
+            submitDue();
+        }
+    });
+
+    // Initial
+    refreshProductsVisibility();
+    updateSummary();
+})();
+</script>
+{% endblock %}

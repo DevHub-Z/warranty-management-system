@@ -1,0 +1,378 @@
+{% extends 'base.html' %}
+{% block title %}Due Report{% endblock %}
+
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-slate-800 dark:text-white">Due Report</h1>
+            <p class="text-xs md:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+                Dues, collections &amp; outstanding by customer
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- Export dropdown -->
+            <div class="relative" id="export-wrap">
+                <button type="button" id="export-btn"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium
+                               border border-slate-300 dark:border-slate-600
+                               text-slate-700 dark:text-slate-300
+                               hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Export
+                </button>
+                <div id="export-menu"
+                     class="hidden absolute right-0 mt-1 w-40 bg-white dark:bg-slate-800
+                            border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg z-20">
+                    <a href="{% url 'due:due_report_export' %}?format=excel&q={{ query }}&status={{ status }}&period={{ period }}&date_from={{ date_from }}&date_to={{ date_to }}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-300
+                              hover:bg-slate-100 dark:hover:bg-slate-700 rounded-t-lg">
+                        Excel (.xlsx)
+                    </a>
+                    <a href="{% url 'due:due_report_export' %}?format=csv&q={{ query }}&status={{ status }}&period={{ period }}&date_from={{ date_from }}&date_to={{ date_to }}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-300
+                              hover:bg-slate-100 dark:hover:bg-slate-700 rounded-b-lg">
+                        CSV (.csv)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         STATE CARDS
+         ═══════════════════════════════════════════ -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Dues</p>
+            <p class="text-2xl font-bold text-slate-800 dark:text-white mt-1">{{ total_dues_count }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ overdue_count }} overdue</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Amount</p>
+            <p class="text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1">৳{{ total_amount|floatformat:2 }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">All dues</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Paid</p>
+            <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">৳{{ total_paid|floatformat:2 }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Collections</p>
+        </div>
+        <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider">Remaining</p>
+            <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">৳{{ total_remaining|floatformat:2 }}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Unpaid balance</p>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         FILTERS BAR — single row
+         ═══════════════════════════════════════════ -->
+    <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-3 mb-5">
+        <form method="get" id="filter-form" class="flex flex-wrap lg:flex-nowrap items-center gap-2 w-full">
+
+            <!-- Search -->
+            <div class="relative flex-1 min-w-[180px]">
+                <input type="text" name="q" id="search-input" value="{{ query }}"
+                       placeholder="Search customer / ID / phone / invoice / description..."
+                       autocomplete="off"
+                       class="w-full pl-3 pr-8 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                              bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                              focus:outline-none focus:ring-2 focus:ring-orange-500">
+                <svg class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                     fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+
+            <!-- Status -->
+            <select name="status"
+                    class="w-28 sm:w-32 flex-shrink-0 px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                           bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                           focus:outline-none focus:ring-2 focus:ring-orange-500">
+                <option value="all" {% if status == 'all' %}selected{% endif %}>All Status</option>
+                <option value="unpaid" {% if status == 'unpaid' %}selected{% endif %}>Unpaid</option>
+                <option value="partial" {% if status == 'partial' %}selected{% endif %}>Partial</option>
+                <option value="paid" {% if status == 'paid' %}selected{% endif %}>Paid</option>
+                <option value="overdue" {% if status == 'overdue' %}selected{% endif %}>Overdue</option>
+            </select>
+
+            <!-- Period -->
+            <select name="period"
+                    class="w-24 sm:w-32 flex-shrink-0 px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                           bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                           focus:outline-none focus:ring-2 focus:ring-orange-500">
+                <option value="all" {% if period == 'all' %}selected{% endif %}>All Time</option>
+                <option value="week" {% if period == 'week' %}selected{% endif %}>This Week</option>
+                <option value="month" {% if period == 'month' %}selected{% endif %}>This Month</option>
+                <option value="year" {% if period == 'year' %}selected{% endif %}>This Year</option>
+            </select>
+
+            <!-- Date from -->
+            <input type="date" name="date_from" value="{{ date_from }}"
+                   class="w-36 flex-shrink-0 px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                          bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                          focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   title="Due date from">
+
+            <!-- Date to -->
+            <input type="date" name="date_to" value="{{ date_to }}"
+                   class="w-36 flex-shrink-0 px-2 py-2 rounded-lg border border-slate-300 dark:border-slate-600
+                          bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-sm
+                          focus:outline-none focus:ring-2 focus:ring-orange-500"
+                   title="Due date to">
+
+            <!-- Apply -->
+            <button type="submit"
+                    class="flex-shrink-0 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium
+                           bg-orange-500 hover:bg-orange-600 text-white transition whitespace-nowrap">
+                Apply
+            </button>
+
+            <!-- Clear -->
+            <a href="{% url 'due:due_report' %}"
+               class="flex-shrink-0 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium
+                      border border-slate-300 dark:border-slate-600
+                      text-slate-700 dark:text-slate-300
+                      hover:bg-slate-100 dark:hover:bg-slate-700 transition whitespace-nowrap">
+                Clear
+            </a>
+        </form>
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         CUSTOMER-WISE BREAKDOWN TABLE
+         ═══════════════════════════════════════════ -->
+    <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
+
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700">
+            <h3 class="text-sm font-semibold text-slate-800 dark:text-white">Customer-wise Breakdown</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Sorted by remaining balance (highest first)
+            </p>
+        </div>
+
+        <div class="overflow-x-auto">
+            <div class="max-h-[55vh] overflow-y-auto">
+                <table class="w-full text-sm">
+                    <thead class="sticky top-0 bg-slate-50 dark:bg-slate-900 z-[1]">
+                        <tr class="text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                            <th class="px-4 py-3 text-center w-16">SL</th>
+                            <th class="px-4 py-3">Customer</th>
+                            <th class="px-4 py-3 text-right">Total Due</th>
+                            <th class="px-4 py-3 text-right">Total Paid</th>
+                            <th class="px-4 py-3 text-right">Remaining</th>
+                            <th class="px-4 py-3 text-center">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                        {% for row in page_obj %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                            <td class="px-4 py-3 text-center">
+                                <span class="text-sm font-medium text-slate-600 dark:text-slate-400">{{ page_obj.start_index|add:forloop.counter0 }}</span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-slate-800 dark:text-white truncate">{{ row.customer.name }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ row.customer.customer_id }} · {{ row.customer.phone }}</p>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <span class="font-bold text-orange-600 dark:text-orange-400">৳{{ row.total_due|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <span class="font-medium text-emerald-600 dark:text-emerald-400">৳{{ row.total_paid|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <span class="font-medium text-rose-600 dark:text-rose-400">৳{{ row.remaining|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                {% if row.status == 'paid' %}
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                                                 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                                        Paid
+                                    </span>
+                                {% elif row.status == 'partial' %}
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                                                 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                                        Partial
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                                                 bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400">
+                                        Unpaid
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="px-4 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                                No report data found.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.paginator.num_pages > 1 %}
+        <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}
+            </p>
+            <div class="flex items-center gap-1">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}&q={{ query }}&status={{ status }}&period={{ period }}&date_from={{ date_from }}&date_to={{ date_to }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-600
+                              text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                        ← Prev
+                    </a>
+                {% endif %}
+                <span class="px-3 py-1.5 text-xs text-slate-600 dark:text-slate-400">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}&q={{ query }}&status={{ status }}&period={{ period }}&date_from={{ date_from }}&date_to={{ date_to }}"
+                       class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-600
+                              text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                        Next →
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <!-- ═══════════════════════════════════════════
+         DUE-LEVEL DETAIL TABLE (filtered)
+         ═══════════════════════════════════════════ -->
+    {% if dues %}
+    <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 mt-5">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-white">Filtered Due Details</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{{ dues|length }} matching due(s)</p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <div class="max-h-[55vh] overflow-y-auto">
+                <table class="w-full text-sm">
+                    <thead class="sticky top-0 bg-slate-50 dark:bg-slate-900 z-[1]">
+                        <tr class="text-left text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                            <th class="px-4 py-3 text-center w-16">SL</th>
+                            <th class="px-4 py-3">Customer</th>
+                            <th class="px-4 py-3 text-right">Amount</th>
+                            <th class="px-4 py-3 text-right">Paid</th>
+                            <th class="px-4 py-3 text-right">Remaining</th>
+                            <th class="px-4 py-3 text-center">Status</th>
+                            <th class="px-4 py-3">Due Date</th>
+                            <th class="px-4 py-3">Expected</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+                        {% for d in dues %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                            <td class="px-4 py-3 text-center">
+                                <span class="text-sm font-medium text-slate-600 dark:text-slate-400">{{ forloop.counter }}</span>
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium text-slate-800 dark:text-white truncate">{{ d.customer.name }}</p>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">{{ d.customer.customer_id }} · {{ d.customer.phone }}</p>
+                                </div>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <span class="font-bold text-orange-600 dark:text-orange-400">৳{{ d.amount|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <span class="font-medium text-emerald-600 dark:text-emerald-400">৳{{ d.computed_paid|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <span class="font-medium text-rose-600 dark:text-rose-400">৳{{ d.computed_remaining|floatformat:2 }}</span>
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                {% if d.computed_status == 'paid' %}
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                                                 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                                        Paid
+                                    </span>
+                                {% elif d.computed_status == 'partial' %}
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                                                 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                                        Partial
+                                    </span>
+                                {% else %}
+                                    <span class="inline-flex px-2 py-0.5 rounded-full text-xs font-medium
+                                                 bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400">
+                                        Unpaid
+                                    </span>
+                                {% endif %}
+                            </td>
+                            <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
+                                {{ d.due_date|date:"d M Y"|default:"—" }}
+                            </td>
+                            <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-400">
+                                {{ d.expected_date|date:"d M Y"|default:"—" }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    // ═══════════════════════════════════════════
+    // EXPORT DROPDOWN
+    // ═══════════════════════════════════════════
+    var exportBtn = document.getElementById('export-btn');
+    var exportMenu = document.getElementById('export-menu');
+    var exportWrap = document.getElementById('export-wrap');
+
+    if (exportBtn && exportMenu) {
+        exportBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            exportMenu.classList.toggle('hidden');
+        });
+        document.addEventListener('click', function (e) {
+            if (!exportWrap.contains(e.target)) exportMenu.classList.add('hidden');
+        });
+    }
+
+    // ═══════════════════════════════════════════
+    // LIVE SEARCH (debounced)
+    // ═══════════════════════════════════════════
+    var searchInput = document.getElementById('search-input');
+    var filterForm = document.getElementById('filter-form');
+    var searchTimer = null;
+
+    if (searchInput && filterForm) {
+        searchInput.addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(function () { filterForm.submit(); }, 400);
+        });
+    }
+
+})();
+</script>
+{% endblock %}

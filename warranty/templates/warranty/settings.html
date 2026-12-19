@@ -108,7 +108,8 @@
             <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
                 <h2 class="text-base font-semibold text-slate-800 dark:text-white">Database Stats</h2>
             </div>
-            <div class="p-5 grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div class="p-5 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                <!-- Warranty -->
                 <div class="text-center">
                     <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ stats.warranties }}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Warranties</p>
@@ -129,6 +130,24 @@
                     <p class="text-2xl font-bold text-slate-800 dark:text-white">{{ stats.dispatch_items }}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Dispatch Items</p>
                 </div>
+
+                <!-- Due -->
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ stats.customers }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Due Customers</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ stats.dues }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Dues</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ stats.due_items }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Due Items</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ stats.payments }}</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Due Payments</p>
+                </div>
             </div>
         </div>
 
@@ -136,7 +155,7 @@
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
             <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
                 <h2 class="text-base font-semibold text-slate-800 dark:text-white">Backup — Download</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Download full database backup</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Download full database backup (Warranty + Due)</p>
             </div>
             <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
 
@@ -176,7 +195,7 @@
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800">
             <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
                 <h2 class="text-base font-semibold text-slate-800 dark:text-white">Backup — Import</h2>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Upload backup file to restore data</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Upload backup file to restore data (Warranty + Due)</p>
             </div>
             <div class="p-5 space-y-4">
 
@@ -219,7 +238,7 @@
                 </div>
 
                 <div class="bg-amber-50 dark:bg-amber-900/20 rounded-lg p-3 text-xs text-amber-800 dark:text-amber-300">
-                    ⚠️ Import will <strong>update or create</strong> records by ID. Existing records with same ID will be overwritten. Take a backup first.
+                    ⚠️ Import will <strong>update or create</strong> records by ID across both <strong>Warranty</strong> and <strong>Due</strong> data. Existing records with same ID will be overwritten. Take a backup first.
                 </div>
             </div>
         </div>
@@ -263,7 +282,9 @@
                         </div>
                         <div>
                             <p class="text-sm font-medium text-rose-800 dark:text-rose-300">Clear All Data</p>
-                            <p class="text-xs text-rose-600 dark:text-rose-400">Delete all warranties, suppliers, dispatches, couriers</p>
+                            <p class="text-xs text-rose-600 dark:text-rose-400">
+                                Delete all warranties, suppliers, dispatches, couriers + due customers, dues, payments, items
+                            </p>
                         </div>
                     </div>
                     <button type="button" id="clear-data-btn"
@@ -276,7 +297,6 @@
     </div>
 </div>
 
-<!-- ============ CLEAR DATA CONFIRMATION MODAL ============ -->
 <!-- ============ CLEAR DATA CONFIRMATION MODAL (Step 1) ============ -->
 <div id="clear-data-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
@@ -288,7 +308,8 @@
         </div>
         <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Clear All Data?</h3>
         <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
-            This will <strong>permanently delete</strong> all warranties, suppliers, dispatches, couriers.<br>
+            This will <strong>permanently delete</strong> all warranties, suppliers, dispatches, couriers,
+            plus due customers, dues, payments, and items.<br>
             <span class="text-xs text-emerald-600 dark:text-emerald-400">Tables will remain. IDs will restart from 1.</span><br>
             <span class="text-xs text-rose-600 dark:text-rose-400">This action cannot be undone.</span>
         </p>
@@ -335,7 +356,7 @@
             </div>
 
             <div class="bg-rose-50 dark:bg-rose-900/20 rounded-lg p-3 text-xs text-rose-800 dark:text-rose-300">
-                ⚠️ This will <strong>permanently delete</strong> all data. This cannot be undone.
+                ⚠️ This will <strong>permanently delete</strong> ALL warranty + due data. This cannot be undone.
             </div>
 
             <div class="flex items-center justify-end gap-3 pt-2">
@@ -425,8 +446,7 @@
         });
     }
 
-    // ============ CLEAR DATA ============
-       // ============ CLEAR DATA (Step 1: Confirm → Step 2: Password) ============
+    // ============ CLEAR DATA (Step 1: Confirm → Step 2: Password) ============
     const clearModal = document.getElementById('clear-data-modal');
     const passwordModal = document.getElementById('password-verify-modal');
     const clearBtn = document.getElementById('clear-data-btn');

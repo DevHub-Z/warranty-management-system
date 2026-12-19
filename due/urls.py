@@ -1,0 +1,58 @@
+# due/urls.py
+
+from django.urls import path
+
+from due.views import (
+    collection_views,
+    customer_views,
+    due_list_views,
+    due_views,
+    ledger_views,
+    report_views,
+)
+
+# Single canonical implementation used by both due-entry and collection search UIs.
+from due.views.due_views import customer_search
+
+
+app_name = 'due'
+
+urlpatterns = [
+    # ── Customer ──────────────────────────────────────────
+    path('customers/', customer_views.customer_list, name='customer_list'),
+    path('customers/add/', customer_views.customer_add, name='customer_add'),
+    path('customers/<int:pk>/edit/', customer_views.customer_edit, name='customer_edit'),
+    path('customers/<int:pk>/delete/', customer_views.customer_delete, name='customer_delete'),
+    path('customers/<int:pk>/detail/', customer_views.customer_detail, name='customer_detail'),
+    path('customers/export/', customer_views.customer_export, name='customer_export'),
+
+    # ── Due Entry ─────────────────────────────────────────
+    path('due/entry/', due_views.due_entry, name='due_entry'),
+    path('due/entry/customer-search/', customer_search, name='customer_search'),
+    path('due/entry/save/', due_views.due_save, name='due_save'),
+
+    # ── Due List ──────────────────────────────────────────
+    path('due/list/', due_list_views.due_list, name='due_list'),
+    path('due/<int:pk>/detail/', due_list_views.due_detail, name='due_detail'),
+    path('due/<int:pk>/delete/', due_list_views.due_delete, name='due_delete'),
+    path('due/export/', due_list_views.due_export, name='due_export'),
+
+    # ── Due Report ────────────────────────────────────────
+    path('due/report/', report_views.due_report, name='due_report'),
+    path('due/report/export/', report_views.due_report_export, name='due_report_export'),
+
+    # ── Collection ────────────────────────────────────────
+    path('collection/', collection_views.collection_list, name='collection_list'),
+    path('collection/customer-search/', customer_search, name='collection_customer_search'),
+    path('collection/save/', collection_views.collection_save, name='collection_save'),
+    path('collection/<int:pk>/delete/', collection_views.payment_delete, name='payment_delete'),
+    path('collection/export/', collection_views.collection_export, name='collection_export'),
+
+    # ── Ledger ────────────────────────────────────────────
+    path('ledger/', ledger_views.ledger_list, name='ledger_list'),
+    path('ledger/search/', ledger_views.ledger_customer_search, name='ledger_customer_search'),
+    path('ledger/<int:pk>/detail/', ledger_views.ledger_detail, name='ledger_detail'),
+    path('ledger/<int:pk>/export/', ledger_views.ledger_customer_export, name='ledger_customer_export'),
+    path('ledger/<int:pk>/print/', ledger_views.ledger_customer_print, name='ledger_customer_print'),
+    path('ledger/export/', ledger_views.ledger_export, name='ledger_export'),
+]
