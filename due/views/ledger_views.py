@@ -1,7 +1,7 @@
 # due/views/ledger_views.py
 
 import csv
-from datetime import timedelta
+from datetime import timedelta, datetime, time, date
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -14,7 +14,35 @@ from due.models import Customer, Due, DuePayment
 
 
 # ============================================================
-# LEDGER LIST — customer-wise summary with running balance
+# DATE HELPERS
+# ============================================================
+def _to_datetime(val):
+    """Convert date or datetime to datetime for safe comparison."""
+    if val is None:
+        return datetime.min
+    if isinstance(val, datetime):
+        return val
+    if isinstance(val, date):
+        return datetime.combine(val, time.min)
+    return datetime.min
+
+
+def _due_date(d):
+    """Return the correct 'due entry' date from Due model (as datetime)."""
+    # ✅ Due মডেলে due_date ফিল্ড থাকলে সেটা, না থাকলে created_at
+    raw = getattr(d, 'due_date', None) or d.created_at
+    return _to_datetime(raw)
+
+
+def _payment_date(p):
+    """Return the correct 'payment/collection' date from DuePayment model."""
+    # ✅ DuePayment-এ payment_date ফিল্ড থাকলে সেটা, না থাকলে paid_at
+    raw = getattr(p, 'payment_date', None) or p.paid_at
+    return _to_datetime(raw)
+
+
+# ============================================================
+# LEDGER LIST
 # ============================================================
 @login_required
 def ledger_list(request):
@@ -40,7 +68,6 @@ def ledger_list(request):
     elif period == 'year':
         customers = customers.filter(created_at__gte=now - timedelta(days=365))
 
-    # ── State cards (all customers, not filtered) ──
     all_customers = Customer.objects.all()
     total_customers = all_customers.count()
 
@@ -91,7 +118,6 @@ def ledger_list(request):
 
 # ============================================================
 # LEDGER DETAIL — JSON (for View modal)
-# Full transaction history + running balance
 # ============================================================
 @login_required
 def ledger_detail(request, pk):
@@ -99,11 +125,13 @@ def ledger_detail(request, pk):
 
     transactions = []
 
+    # ✅ Due — _due_date() ব্যবহার
     for d in customer.dues.all().order_by('created_at'):
+        tx_date = _due_date(d)
         transactions.append({
             'type': 'due',
-            'date': d.created_at,
-            'date_str': d.created_at.strftime('%d %b %Y'),
+            'date': tx_date,
+            'date_str': tx_date.strftime('%d %b %Y'),
             'ref': f"Due #{d.id}" + (f" · {d.invoice_ref}" if d.invoice_ref else ''),
             'description': d.description or 'Due entry',
             'debit': float(d.amount),
@@ -111,11 +139,13 @@ def ledger_detail(request, pk):
             'due_id': d.id,
         })
 
+    # ✅ Payment — _payment_date() ব্যবহার
     for p in customer.payments.all().order_by('paid_at'):
+        tx_date = _payment_date(p)
         transactions.append({
             'type': 'payment',
-            'date': p.paid_at,
-            'date_str': p.paid_at.strftime('%d %b %Y'),
+            'date': tx_date,
+            'date_str': tx_date.strftime('%d %b %Y'),
             'ref': f"Payment #{p.id}" + (f" · {p.get_payment_method_display()}" if p.payment_method else ''),
             'description': p.note or 'Payment received',
             'debit': 0.0,
@@ -123,7 +153,8 @@ def ledger_detail(request, pk):
             'payment_id': p.id,
         })
 
-    transactions.sort(key=lambda t: t['date'])
+    # ✅ _to_datetime দিয়ে sort — datetime vs date এর error এড়াতে
+    transactions.sort(key=lambda t: _to_datetime(t['date']))
 
     running = 0.0
     ledger_rows = []
@@ -160,8 +191,7 @@ def ledger_detail(request, pk):
 
 
 # ============================================================
-# LEDGER CUSTOMER SEARCH — for the quick search box
-# Returns customers sorted ASCENDING by name
+# LEDGER CUSTOMER SEARCH
 # ============================================================
 @login_required
 def ledger_customer_search(request):
@@ -199,19 +229,20 @@ def ledger_customer_export(request, pk):
     transactions = []
     for d in customer.dues.all().order_by('created_at'):
         transactions.append({
-            'type': 'due', 'date': d.created_at,
+            'type': 'due', 'date': _due_date(d),
             'ref': f"Due #{d.id}" + (f" · {d.invoice_ref}" if d.invoice_ref else ''),
             'description': d.description or 'Due entry',
             'debit': float(d.amount), 'credit': 0.0,
         })
     for p in customer.payments.all().order_by('paid_at'):
         transactions.append({
-            'type': 'payment', 'date': p.paid_at,
+            'type': 'payment', 'date': _payment_date(p),
             'ref': f"Payment #{p.id} · {p.get_payment_method_display()}",
             'description': p.note or 'Payment received',
             'debit': 0.0, 'credit': float(p.amount),
         })
-    transactions.sort(key=lambda t: t['date'])
+
+    transactions.sort(key=lambda t: _to_datetime(t['date']))
 
     running = 0.0
     rows = []
@@ -243,7 +274,7 @@ def ledger_customer_export(request, pk):
 
 
 # ============================================================
-# LEDGER PRINT — printable HTML page (opens in new tab)
+# LEDGER PRINT
 # ============================================================
 @login_required
 def ledger_customer_print(request, pk):
@@ -252,19 +283,20 @@ def ledger_customer_print(request, pk):
     transactions = []
     for d in customer.dues.all().order_by('created_at'):
         transactions.append({
-            'type': 'due', 'date': d.created_at,
+            'type': 'due', 'date': _due_date(d),
             'ref': f"Due #{d.id}" + (f" · {d.invoice_ref}" if d.invoice_ref else ''),
             'description': d.description or 'Due entry',
             'debit': float(d.amount), 'credit': 0.0,
         })
     for p in customer.payments.all().order_by('paid_at'):
         transactions.append({
-            'type': 'payment', 'date': p.paid_at,
+            'type': 'payment', 'date': _payment_date(p),
             'ref': f"Payment #{p.id} · {p.get_payment_method_display()}",
             'description': p.note or 'Payment received',
             'debit': 0.0, 'credit': float(p.amount),
         })
-    transactions.sort(key=lambda t: t['date'])
+
+    transactions.sort(key=lambda t: _to_datetime(t['date']))
 
     running = 0.0
     rows = []
