@@ -17,15 +17,20 @@ from due.models import Customer, Due, DuePayment
 # DATE HELPERS
 # ============================================================
 def _to_datetime(val):
-    """Convert date or datetime to datetime for safe comparison."""
+    """Return an offset-aware datetime for safe sorting."""
     if val is None:
-        return datetime.min
+        # খুব পুরনো তারিখ — aware করতে হবে
+        base = datetime.combine(date.min, time.min)
+        return timezone.make_aware(base)
     if isinstance(val, datetime):
+        if timezone.is_naive(val):
+            return timezone.make_aware(val)
         return val
     if isinstance(val, date):
-        return datetime.combine(val, time.min)
-    return datetime.min
-
+        naive = datetime.combine(val, time.min)
+        return timezone.make_aware(naive)
+    base = datetime.combine(date.min, time.min)
+    return timezone.make_aware(base)
 
 def _due_date(d):
     """Return the correct 'due entry' date from Due model (as datetime)."""
