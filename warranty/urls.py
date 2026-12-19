@@ -20,6 +20,8 @@ urlpatterns = [
 
     # Warranty
     path('warranty/add/', warranty_add_views.warranty_add, name='warranty_add'),
+    # warranty/urls.py
+path('warranty/<int:pk>/edit/', warranty_add_views.warranty_edit, name='warranty_edit'),
     path('warranty/list/', warranty_list_views.warranty_list, name='warranty_list'),
     path('warranty/export/', warranty_list_views.warranty_export, name='warranty_export'),
     path('warranty/<int:pk>/invoice/', warranty_add_views.invoice_view, name='invoice'),

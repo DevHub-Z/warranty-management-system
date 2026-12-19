@@ -40,6 +40,41 @@ def warranty_add(request):
 
 
 @login_required
+def warranty_edit(request, pk):
+    warranty = get_object_or_404(Warranty, pk=pk)
+
+    # ✅ শুধু pending অবস্থায় edit করা যাবে
+    if warranty.status != 'pending':
+        messages.warning(request, "Only pending warranties can be edited.")
+        return redirect('warranty:warranty_list')
+
+    if request.method == 'POST':
+        form = WarrantyForm(request.POST, request.FILES, instance=warranty)
+        if form.is_valid():
+            w = form.save()
+            log_activity(
+                request.user,
+                'warranty_add',   # অথবা 'warranty_update' যোগ করুন
+                f"Edited warranty {w.invoice_number}",
+                'Warranty',
+                w.pk,
+            )
+            messages.success(request, f"Warranty '{w.invoice_number}' updated.")
+            return redirect('warranty:warranty_list')
+        else:
+            messages.error(request, "Please correct the errors below.")
+    else:
+        form = WarrantyForm(instance=warranty)
+
+    return render(request, 'warranty/warranty_add.html', {
+        'form': form,
+        'is_edit': True,
+        'warranty': warranty,
+    })
+
+
+
+@login_required
 def invoice_view(request, pk):
     """Printable customer invoice for a warranty."""
     warranty = get_object_or_404(Warranty, pk=pk)

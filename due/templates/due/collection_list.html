@@ -12,7 +12,31 @@
                 Record a customer payment and view history
             </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- ✅ NEW: Ledger button -->
+            <a href="{% url 'due:ledger_list' %}"
+               class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium
+                      border border-slate-300 dark:border-slate-600
+                      text-slate-700 dark:text-slate-300
+                      hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+                Ledger
+            </a>
+
+            <!-- ✅ NEW: Add Due button -->
+            <a href="{% url 'due:due_entry' %}"
+               class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium
+                      bg-orange-500 hover:bg-orange-600 text-white transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Add Due
+            </a>
+
+            <!-- Export dropdown -->
             <div class="relative" id="export-wrap">
                 <button type="button" id="export-btn"
                         class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium
@@ -82,6 +106,21 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
                             <span id="selected-customer-text" class="text-sm text-orange-700 dark:text-orange-300 flex-1 truncate"></span>
+
+                            <!-- ✅ NEW: View Ledger icon -->
+                            <button type="button" id="view-ledger-btn"
+                                    title="View Ledger"
+                                    class="inline-flex items-center justify-center w-7 h-7 rounded-lg
+                                           bg-white dark:bg-slate-800
+                                           border border-orange-300 dark:border-orange-700
+                                           text-orange-600 dark:text-orange-400
+                                           hover:bg-orange-100 dark:hover:bg-orange-900/40 transition flex-shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                </svg>
+                            </button>
+
                             <button type="button" id="clear-customer"
                                     class="text-orange-600 hover:text-orange-800 dark:text-orange-400 p-0.5">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -408,6 +447,40 @@
     </div>
 </div>
 
+<!-- ═══════════════════════════════════════════
+     ✅ NEW: CUSTOMER LEDGER MODAL
+═══════════════════════════════════════════ -->
+<div id="ledger-modal"
+     class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-black/70 p-4">
+    <div class="relative z-[1000] bg-white dark:bg-slate-800 rounded-xl shadow-2xl
+                w-full max-w-3xl flex flex-col overflow-hidden"
+         style="max-height: calc(100vh - 4rem); min-height: 20rem;">
+
+        <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-900/40 flex items-center justify-center">
+                    <svg class="w-4 h-4 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                </div>
+                <h3 class="text-sm font-semibold text-slate-800 dark:text-white">Customer Ledger</h3>
+            </div>
+            <button type="button" id="ledger-close"
+                    class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div id="ledger-body"
+             class="p-3 flex-1 min-h-0 bg-slate-50/50 dark:bg-slate-900/20 relative z-10 overflow-y-auto">
+            <!-- JS injects -->
+        </div>
+    </div>
+</div>
+
 {% endblock %}
 
 
@@ -484,7 +557,7 @@
     }
 
     // ═══════════════════════════════════════════
-    // REFRESH HISTORY SECTION (no page reload)
+    // REFRESH HISTORY SECTION
     // ═══════════════════════════════════════════
     function refreshHistory() {
         var url = window.location.href;
@@ -520,7 +593,7 @@
     }
 
     // ═══════════════════════════════════════════
-    // CUSTOMER SEARCH — dropdown ALWAYS opens on click
+    // CUSTOMER SEARCH
     // ═══════════════════════════════════════════
     var searchInput = document.getElementById('customer-search-input');
     var dropdown = document.getElementById('customer-dropdown');
@@ -590,7 +663,6 @@
             .catch(function () { /* ignore */ });
     }
 
-    // Typing → debounced fetch
     var typingTimer = null;
     searchInput.addEventListener('input', function () {
         clearTimeout(typingTimer);
@@ -598,7 +670,6 @@
         typingTimer = setTimeout(function () { fetchCustomers(val); }, 250);
     });
 
-    // Click or focus → fetch immediately, no debounce
     searchInput.addEventListener('focus', function () {
         fetchCustomers(this.value);
     });
@@ -631,10 +702,7 @@
     amountInput.addEventListener('input', updateSummary);
 
     // ═══════════════════════════════════════════
-    // RESET — restores today's date
-    // ═══════════════════════════════════════════
-        // ═══════════════════════════════════════════
-    // FORM RESET HELPER (used by Reset button & after save)
+    // FORM RESET
     // ═══════════════════════════════════════════
     function resetForm() {
         document.getElementById('collection-form').reset();
@@ -643,6 +711,11 @@
         amountInput.value = '';
         customerDue = 0;
         updateSummary();
+    }
+
+    var resetBtn = document.getElementById('reset-btn');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', resetForm);
     }
 
     // ═══════════════════════════════════════════
@@ -694,11 +767,10 @@
             body: JSON.stringify(payload)
         })
             .then(function (r) { return r.json(); })
-                        .then(function (d) {
+            .then(function (d) {
                 if (d.success) {
                     showToast(d.message, 'success');
                     refreshHistory();
-                    // Auto-reset form after successful save
                     resetForm();
                 } else {
                     showToast(d.message || 'Save failed', 'error');
@@ -798,11 +870,167 @@
             if (e.target === detailsModal) detailsModal.classList.add('hidden');
         });
     }
+
+    // ═══════════════════════════════════════════
+    // ✅ NEW: CUSTOMER LEDGER MODAL
+    // ═══════════════════════════════════════════
+    var ledgerModal = document.getElementById('ledger-modal');
+    var ledgerBody = document.getElementById('ledger-body');
+    var ledgerClose = document.getElementById('ledger-close');
+
+    window.viewCustomerLedger = function (customerId) {
+        if (!customerId) {
+            showToast('Select a customer first', 'error');
+            return;
+        }
+
+        ledgerBody.innerHTML =
+            '<div class="flex items-center justify-center py-12">' +
+            '  <div class="flex items-center gap-2 text-sm text-slate-500">' +
+            '    <svg class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">' +
+            '      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>' +
+            '      <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>' +
+            '    </svg>Loading ledger…' +
+            '  </div>' +
+            '</div>';
+        ledgerModal.classList.remove('hidden');
+
+        fetch('/due/ledger/' + customerId + '/detail/', {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.success) {
+                    ledgerBody.innerHTML = '<p class="text-center py-12 text-sm text-rose-600">Failed to load ledger.</p>';
+                    return;
+                }
+                ledgerBody.innerHTML = buildLedgerHtml(d.customer);
+            })
+            .catch(function () {
+                ledgerBody.innerHTML = '<p class="text-center py-12 text-sm text-rose-600">Network error.</p>';
+            });
+    };
+
+    function buildLedgerHtml(c) {
+        var ledger = c.ledger || [];
+
+        var totalDebit = 0, totalCredit = 0;
+        ledger.forEach(function (r) {
+            totalDebit += Number(r.debit) || 0;
+            totalCredit += Number(r.credit) || 0;
+        });
+        var outstanding = totalDebit - totalCredit;
+
+        var html = '';
+
+        // Customer info
+        html += '<div class="rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/30 p-3 mb-2">';
+        html += '  <div class="flex flex-wrap items-center justify-between gap-3">';
+        html += '    <div class="flex items-center gap-2.5">';
+        html += '      <div class="w-10 h-10 rounded-full bg-white dark:bg-slate-800 flex items-center justify-center flex-shrink-0 shadow-sm">';
+        html += '        <span class="text-sm font-bold text-indigo-600 dark:text-indigo-400">' + esc((c.name || '?').charAt(0).toUpperCase()) + '</span>';
+        html += '      </div>';
+        html += '      <div>';
+        html += '        <p class="text-sm font-semibold text-slate-800 dark:text-white">' + esc(c.name) + '</p>';
+        html += '        <p class="text-xs text-slate-600 dark:text-slate-400">' + esc(c.customer_id) + ' · ' + esc(c.phone) + '</p>';
+        html += '      </div>';
+        html += '    </div>';
+        html += '    <div class="text-right">';
+        html += '      <p class="text-[10px] font-semibold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider">Outstanding</p>';
+        html += '      <p class="text-lg font-bold ' + (outstanding > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400') + '">' + fmt(outstanding) + '</p>';
+        html += '    </div>';
+        html += '  </div>';
+        html += '</div>';
+
+        // State cards
+        html += '<div class="grid grid-cols-3 gap-2 mb-2">';
+        html += '  <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">';
+        html += '    <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Total Due</p>';
+        html += '    <p class="text-sm font-bold text-orange-600">' + fmt(totalDebit) + '</p>';
+        html += '  </div>';
+        html += '  <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">';
+        html += '    <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Total Paid</p>';
+        html += '    <p class="text-sm font-bold text-emerald-600">' + fmt(totalCredit) + '</p>';
+        html += '  </div>';
+        html += '  <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">';
+        html += '    <p class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Transactions</p>';
+        html += '    <p class="text-sm font-bold text-slate-800 dark:text-white">' + ledger.length + '</p>';
+        html += '  </div>';
+        html += '</div>';
+
+        // Table
+        html += '<div class="rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-800">';
+        html += '  <div class="overflow-y-auto" style="max-height: 50vh;">';
+        html += '    <table class="w-full text-sm">';
+        html += '      <thead class="sticky top-0 bg-slate-50 dark:bg-slate-900 z-10">';
+        html += '        <tr class="text-left text-[10px] font-semibold text-slate-500 uppercase tracking-wider">';
+        html += '          <th class="px-3 py-2">Date</th>';
+        html += '          <th class="px-3 py-2 text-center">Type</th>';
+        html += '          <th class="px-3 py-2">Description</th>';
+        html += '          <th class="px-3 py-2 text-right">Debit</th>';
+        html += '          <th class="px-3 py-2 text-right">Credit</th>';
+        html += '          <th class="px-3 py-2 text-right">Balance</th>';
+        html += '        </tr>';
+        html += '      </thead>';
+        html += '      <tbody class="divide-y divide-slate-100 dark:divide-slate-700">';
+
+        if (ledger.length === 0) {
+            html += '<tr><td colspan="6" class="px-3 py-8 text-center text-sm text-slate-500">No transactions yet.</td></tr>';
+        } else {
+            ledger.forEach(function (r) {
+                var isDue = r.type === 'due';
+                html += '<tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30">';
+                html += '  <td class="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 whitespace-nowrap">' + esc(r.date) + '</td>';
+                html += '  <td class="px-3 py-2 text-center">' +
+                        '<span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold ' +
+                        (isDue ? 'bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400'
+                               : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400') + '">' +
+                        (isDue ? 'DUE' : 'PAY') + '</span>' +
+                        '</td>';
+                html += '  <td class="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">' + esc(r.description) + '</td>';
+                html += '  <td class="px-3 py-2 text-right text-xs font-medium text-orange-600">' + (r.debit > 0 ? fmt(r.debit) : '—') + '</td>';
+                html += '  <td class="px-3 py-2 text-right text-xs font-medium text-emerald-600">' + (r.credit > 0 ? fmt(r.credit) : '—') + '</td>';
+                html += '  <td class="px-3 py-2 text-right text-xs font-bold ' + (r.balance > 0 ? 'text-rose-600' : 'text-emerald-600') + '">' + fmt(r.balance) + '</td>';
+                html += '</tr>';
+            });
+        }
+        html += '      </tbody>';
+        html += '    </table>';
+        html += '  </div>';
+        html += '</div>';
+
+        return html;
+    }
+
+    if (ledgerClose) {
+        ledgerClose.addEventListener('click', function () {
+            ledgerModal.classList.add('hidden');
+        });
+    }
+    if (ledgerModal) {
+        ledgerModal.addEventListener('click', function (e) {
+            if (e.target === ledgerModal) ledgerModal.classList.add('hidden');
+        });
+    }
+
     document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !detailsModal.classList.contains('hidden')) {
-            detailsModal.classList.add('hidden');
+        if (e.key === 'Escape') {
+            if (!ledgerModal.classList.contains('hidden')) ledgerModal.classList.add('hidden');
+            if (!detailsModal.classList.contains('hidden')) detailsModal.classList.add('hidden');
         }
     });
+
+    // ✅ View ledger button
+    var viewLedgerBtn = document.getElementById('view-ledger-btn');
+    if (viewLedgerBtn) {
+        viewLedgerBtn.addEventListener('click', function () {
+            if (hiddenId.value) {
+                viewCustomerLedger(hiddenId.value);
+            } else {
+                showToast('Select a customer first', 'error');
+            }
+        });
+    }
 
     // ═══════════════════════════════════════════
     // INITIAL

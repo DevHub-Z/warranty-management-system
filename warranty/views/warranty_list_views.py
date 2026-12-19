@@ -140,6 +140,8 @@ def warranty_list(request):
     return render(request, 'warranty/warranty_list.html', context)
 
 
+
+
 # ============================================================
 # WARRANTY APPROVE
 # ============================================================
@@ -518,3 +520,6 @@ def quick_add_supplier(request):
             'phone': supplier.phone,
         },
     })
+
+# warranty/views/warranty_add_views.py
+

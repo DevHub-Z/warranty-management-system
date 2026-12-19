@@ -1,7 +1,10 @@
+# warranty/models.py
+
+from datetime import timedelta
+
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
-from datetime import timedelta
-from django.conf import settings
 
 
 # ============================================================
@@ -83,7 +86,8 @@ class Warranty(models.Model):
     customer_address = models.TextField(blank=True)
 
     # --- Warranty Info ---
-    purchase_date = models.DateField(default=timezone.now)
+    # ✅ purchase_date is OPTIONAL (blank=True, null=True)
+    purchase_date = models.DateField(blank=True, null=True)
     duration_value = models.PositiveIntegerField(default=12)
     duration_unit = models.CharField(max_length=10, choices=DURATION_UNIT_CHOICES, default='months')
     expiry_date = models.DateField(editable=False, null=True, blank=True)
@@ -115,6 +119,7 @@ class Warranty(models.Model):
     def __str__(self):
         return f"{self.invoice_number} - {self.product_name} ({self.customer_name})"
 
+    # ---------- Invoice number ----------
     def generate_invoice_number(self):
         """Generate sequential invoice number: WRT-000001, WRT-000002, ..."""
         prefix = "WRT-"
@@ -130,7 +135,11 @@ class Warranty(models.Model):
             last_seq = 0
         return f"{prefix}{last_seq + 1:06d}"
 
+    # ---------- Expiry calculation ----------
     def calculate_expiry(self):
+        """Return expiry date from purchase_date + duration.
+        Returns None if purchase_date is not set.
+        """
         if not self.purchase_date:
             return None
         if self.duration_unit == 'days':
@@ -141,6 +150,7 @@ class Warranty(models.Model):
             return self.purchase_date + timedelta(days=self.duration_value * 365)
         return None
 
+    # ---------- Status auto-update ----------
     def update_status(self):
         """Auto-update status based on expiry (only for approved/active)."""
         if self.status in ('pending', 'claimed'):
@@ -157,6 +167,7 @@ class Warranty(models.Model):
         self.update_status()
         super().save(*args, **kwargs)
 
+    # ---------- Properties ----------
     @property
     def days_remaining(self):
         if not self.expiry_date:
@@ -188,10 +199,7 @@ class Warranty(models.Model):
         items = self.dispatch_items.all()
         if not items.exists():
             return False
-        # 'supplier_to_shop' বা 'customer_delivered' — দুটোই acceptable
         return all(it.status in ('supplier_to_shop', 'customer_delivered') for it in items)
-
-
 
     def sync_delivery_status(self):
         """Auto-mark delivered_to_customer if all dispatch items are delivered."""
@@ -455,6 +463,7 @@ class Courier(models.Model):
     def __str__(self):
         return self.name
 
+
 # ============================================================
 # Activity Log (Global History)
 # ============================================================
@@ -475,7 +484,6 @@ class ActivityLog(models.Model):
         ('courier_add', 'Courier Added'),
         ('courier_update', 'Courier Updated'),
         ('courier_delete', 'Courier Deleted'),
-                # ---- NEW ----
         ('profile_update', 'Profile Updated'),
         ('password_change', 'Password Changed'),
         ('user_create', 'User Created'),
@@ -505,3 +513,6 @@ class ActivityLog(models.Model):
 
     def __str__(self):
         return f"[{self.created_at:%d %b %Y %H:%M}] {self.get_action_display()} — {self.description[:50]}"
+
+# ===================ENd==========================
+    

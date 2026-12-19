@@ -13,6 +13,7 @@ urlpatterns = [
 
     # ✅ due আগে (নির্দিষ্ট prefix)
     path('due/', include('due.urls')),
+    path('operations/', include('operations.urls')),
 
     # warranty পরে (catch-all)
     path('', include('warranty.urls')),

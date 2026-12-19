@@ -1,17 +1,40 @@
+# warranty/forms.py
+
 from django import forms
 from django.core.validators import RegexValidator
-from django.utils import timezone
 from django.forms import inlineformset_factory
+from django.utils import timezone
 
 from .models import (
     Warranty, Supplier, Dispatch, ShopSettings, Courier,
 )
 
 
+# ============================================================
+# Shared validators
+# ============================================================
 phone_validator = RegexValidator(
     regex=r'^(\+?88)?01[3-9]\d{8}$',
     message="Enter a valid Bangladeshi phone number (e.g., 01712345678)."
 )
+
+
+# Common Tailwind widget classes (used repeatedly below)
+FIELD_CLS = (
+    'w-full px-3 py-2 border border-slate-300 rounded-lg '
+    'focus:outline-none focus:ring-2 focus:ring-indigo-500 '
+    'dark:bg-slate-800 dark:border-slate-700 dark:text-white'
+)
+SELECT_CLS = FIELD_CLS
+DATE_CLS = FIELD_CLS
+TEXTAREA_CLS = FIELD_CLS
+FILE_CLS = (
+    'w-full text-sm text-slate-500 dark:text-slate-400 '
+    'file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 '
+    'file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 '
+    'hover:file:bg-indigo-100 dark:file:bg-slate-800 dark:file:text-slate-200'
+)
+CHECK_CLS = 'w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500'
 
 
 # ============================================================
@@ -32,75 +55,82 @@ class WarrantyForm(forms.ModelForm):
 
         widgets = {
             'product_name': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'e.g., Samsung 43" LED TV',
             }),
             'brand': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'e.g., Samsung',
             }),
             'model_number': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'e.g., UA43T5300',
             }),
             'serial_number': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'e.g., SN-2026-ABC123',
             }),
             'problem_description': forms.Textarea(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': TEXTAREA_CLS,
                 'rows': 4,
                 'placeholder': 'Describe the problem or product condition...',
             }),
             'quantity': forms.NumberInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'min': 1,
             }),
             'customer_name': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'Customer full name',
             }),
             'customer_phone': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': '01XXXXXXXXX',
             }),
             'customer_address': forms.Textarea(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': TEXTAREA_CLS,
                 'rows': 2,
                 'placeholder': 'Optional',
             }),
             'purchase_date': forms.DateInput(attrs={
                 'type': 'date',
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': DATE_CLS,
             }),
             'duration_value': forms.NumberInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'min': 1,
             }),
             'duration_unit': forms.Select(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': SELECT_CLS,
             }),
             'note': forms.Textarea(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': TEXTAREA_CLS,
                 'rows': 2,
                 'placeholder': 'Additional notes (optional)',
             }),
             'invoice_file': forms.FileInput(attrs={
-                'class': 'w-full text-sm text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 dark:file:bg-slate-800 dark:file:text-slate-200',
+                'class': FILE_CLS,
                 'accept': 'image/*,application/pdf',
             }),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+        # Validators
         self.fields['customer_phone'].validators.append(phone_validator)
+
+        # Required flags
         self.fields['serial_number'].required = True
         self.fields['product_name'].required = True
         self.fields['problem_description'].required = True
         self.fields['customer_name'].required = True
         self.fields['customer_phone'].required = True
 
-        # Default duration: 330 days (3 options available)
+        # ✅ purchase_date is OPTIONAL
+        self.fields['purchase_date'].required = False
+
+        # Default duration for new entries
         if not self.instance.pk:
             self.fields['duration_value'].initial = 330
             self.fields['duration_unit'].initial = 'days'
@@ -113,10 +143,13 @@ class WarrantyForm(forms.ModelForm):
         if self.instance.pk:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise forms.ValidationError(f"Warranty with serial number '{serial}' already exists.")
+            raise forms.ValidationError(
+                f"Warranty with serial number '{serial}' already exists."
+            )
         return serial
 
     def clean_purchase_date(self):
+        # ✅ purchase_date is optional — None is allowed
         date = self.cleaned_data.get('purchase_date')
         if date and date > timezone.now().date():
             raise forms.ValidationError("Purchase date cannot be in the future.")
@@ -133,9 +166,7 @@ class WarrantyApproveForm(forms.ModelForm):
         model = Warranty
         fields = ['supplier']
         widgets = {
-            'supplier': forms.Select(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
-            }),
+            'supplier': forms.Select(attrs={'class': SELECT_CLS}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -154,29 +185,27 @@ class SupplierForm(forms.ModelForm):
         fields = ['name', 'contact_person', 'phone', 'email', 'address', 'is_active']
         widgets = {
             'name': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'e.g., Rahim Electronics',
             }),
             'contact_person': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'Contact person name',
             }),
             'phone': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': '01XXXXXXXXX',
             }),
             'email': forms.EmailInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'supplier@example.com',
             }),
             'address': forms.Textarea(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': TEXTAREA_CLS,
                 'rows': 3,
                 'placeholder': 'Full address',
             }),
-            'is_active': forms.CheckboxInput(attrs={
-                'class': 'w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500',
-            }),
+            'is_active': forms.CheckboxInput(attrs={'class': CHECK_CLS}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -216,14 +245,12 @@ class DispatchForm(forms.ModelForm):
         self.fields['courier_name'] = forms.ChoiceField(
             choices=choices,
             required=True,
-            widget=forms.Select(attrs={
-                'class': 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
-            }),
+            widget=forms.Select(attrs={'class': SELECT_CLS}),
         )
         self.fields['tracking_number'] = forms.CharField(
             required=False,
             widget=forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'Optional tracking number',
             }),
         )
@@ -232,13 +259,13 @@ class DispatchForm(forms.ModelForm):
             initial=timezone.now,
             widget=forms.DateInput(attrs={
                 'type': 'date',
-                'class': 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': DATE_CLS,
             }),
         )
         self.fields['notes'] = forms.CharField(
             required=False,
             widget=forms.Textarea(attrs={
-                'class': 'w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': TEXTAREA_CLS,
                 'rows': 2,
                 'placeholder': 'Optional notes',
             }),
@@ -254,24 +281,24 @@ class ShopSettingsForm(forms.ModelForm):
         fields = ['name', 'address', 'phone', 'email', 'footer_note']
         widgets = {
             'name': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'e.g., Rahim Electronics',
             }),
             'address': forms.Textarea(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': TEXTAREA_CLS,
                 'rows': 3,
                 'placeholder': 'Full shop address',
             }),
             'phone': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': '01XXXXXXXXX',
             }),
             'email': forms.EmailInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'shop@example.com',
             }),
             'footer_note': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'Footer note for invoices',
             }),
         }
@@ -290,30 +317,27 @@ class CourierForm(forms.ModelForm):
         fields = ['name', 'phone', 'email', 'address', 'tracking_url', 'is_active']
         widgets = {
             'name': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'e.g., Sundarban Courier',
-                'required': True,
             }),
             'phone': forms.TextInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': '01XXXXXXXXX',
             }),
             'email': forms.EmailInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'courier@example.com',
             }),
             'address': forms.Textarea(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': TEXTAREA_CLS,
                 'rows': 2,
                 'placeholder': 'Full address',
             }),
             'tracking_url': forms.URLInput(attrs={
-                'class': 'w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:border-slate-700 dark:text-white',
+                'class': FIELD_CLS,
                 'placeholder': 'https://courier.com/track',
             }),
-            'is_active': forms.CheckboxInput(attrs={
-                'class': 'w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500',
-            }),
+            'is_active': forms.CheckboxInput(attrs={'class': CHECK_CLS}),
         }
 
     def __init__(self, *args, **kwargs):

@@ -164,18 +164,18 @@
                             </a>
                         </td>
                         <td class="px-4 py-3">
-    <p class="font-medium text-slate-800 dark:text-white">{{ w.product_name }}</p>
-    {% if w.track.is_replaced %}
-    <p class="text-xs mt-0.5 flex items-center gap-1 flex-wrap font-mono">
-        <span class="text-slate-400 line-through">{{ w.track.old_serial }}</span>
-        <span class="text-slate-400">→</span>
-        <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ w.track.new_serial }}</span>
-        <span class="px-1.5 py-0.5 text-[9px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">REPLACED</span>
-    </p>
-    {% else %}
-    <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ w.serial_number }}</p>
-    {% endif %}
-</td>
+                            <p class="font-medium text-slate-800 dark:text-white">{{ w.product_name }}</p>
+                            {% if w.track.is_replaced %}
+                            <p class="text-xs mt-0.5 flex items-center gap-1 flex-wrap font-mono">
+                                <span class="text-slate-400 line-through">{{ w.track.old_serial }}</span>
+                                <span class="text-slate-400">→</span>
+                                <span class="text-emerald-600 dark:text-emerald-400 font-semibold">{{ w.track.new_serial }}</span>
+                                <span class="px-1.5 py-0.5 text-[9px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 rounded">REPLACED</span>
+                            </p>
+                            {% else %}
+                            <p class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ w.serial_number }}</p>
+                            {% endif %}
+                        </td>
                         <td class="px-4 py-3">
                             <p class="text-slate-700 dark:text-slate-300">{{ w.customer_name }}</p>
                             <p class="text-xs text-slate-500 dark:text-slate-400">{{ w.customer_phone }}</p>
@@ -184,11 +184,15 @@
                             {% if w.supplier %}{{ w.supplier.name }}{% else %}<span class="text-slate-400">—</span>{% endif %}
                         </td>
                         <td class="px-4 py-3">
+                            {% if w.expiry_date %}
                             <p class="text-slate-700 dark:text-slate-300">{{ w.expiry_date|date:"d M Y" }}</p>
                             {% if w.status == 'active' and w.days_remaining <= 30 %}
                             <p class="text-xs text-amber-600 dark:text-amber-400 font-medium">
                                 {{ w.days_remaining }} days left
                             </p>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-xs text-slate-400">No expiry</span>
                             {% endif %}
                         </td>
                         <td class="px-4 py-3">
@@ -243,6 +247,33 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex items-center gap-2">
+
+                                {# ✅ EDIT — সক্রিয় শুধু pending-এ, approved হলে disabled #}
+                                {% if w.status == 'pending' %}
+                                    <a href="{% url 'warranty:warranty_edit' w.pk %}"
+                                       title="Edit Warranty"
+                                       class="inline-flex items-center justify-center w-8 h-8 rounded-lg
+                                              bg-slate-100 text-slate-700 hover:bg-slate-200 transition
+                                              dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                    </a>
+                                {% else %}
+                                    <button type="button"
+                                            disabled
+                                            title="Cannot edit after approval"
+                                            class="inline-flex items-center justify-center w-8 h-8 rounded-lg
+                                                   bg-slate-100 text-slate-300 cursor-not-allowed opacity-50
+                                                   dark:bg-slate-800 dark:text-slate-600">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                                d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                    </button>
+                                {% endif %}
+
                                 {% if w.status == 'pending' %}
                                 <button type="button"
                                     data-approve-open="{{ w.pk }}"
@@ -667,8 +698,6 @@
     });
 
     // ============ SEARCHABLE SUPPLIER (per modal) ============
-    // FIX: renderOptions এখন প্রতিবার DOM থেকে fresh read করে,
-    //      যাতে quick-add করা নতুন supplier dropdown-এ পাওয়া যায়।
     document.querySelectorAll('.approve-modal').forEach(function (modal) {
         const hiddenSelect = modal.querySelector('.approve-supplier-select');
         const searchInput = modal.querySelector('.supplier-search-input');
@@ -711,7 +740,6 @@
             });
         }
 
-        // modal-এ render function attach করে রাখি যাতে quick-add থেকে call করা যায়
         modal._renderSupplierOptions = renderOptions;
 
         searchInput.addEventListener('focus', function () {
@@ -881,7 +909,6 @@
             const data = await res.json();
 
             if (data.success) {
-                // 1) hidden select-এ নতুন option যোগ + select
                 if (qsActiveSelect) {
                     const opt = document.createElement('option');
                     opt.value = data.supplier.id;
@@ -890,7 +917,6 @@
                     qsActiveSelect.value = data.supplier.id;
                 }
 
-                // 2) dropdown-এর ul-এ নতুন li যোগ
                 if (qsActiveModal) {
                     const ul = qsActiveModal.querySelector('.supplier-options');
                     if (ul) {
@@ -902,14 +928,12 @@
                         ul.appendChild(li);
                     }
 
-                    // 3) input value + re-render (fresh DOM read হবে)
                     if (qsActiveInput) {
                         qsActiveInput.value = data.supplier.name;
                         qsActiveInput.dispatchEvent(new Event('input'));
                     }
                 }
 
-                // 4) selected text দেখাও
                 if (qsActiveSelected) {
                     qsActiveSelected.textContent = '✓ Selected: ' + data.supplier.name;
                     qsActiveSelected.classList.remove('hidden');

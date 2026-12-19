@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     # Local apps
     'warranty',
     'due',
+    'operations',
 ]
 
 MIDDLEWARE = [
