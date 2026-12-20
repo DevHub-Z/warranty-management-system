@@ -71,3 +71,5 @@ class Expense(models.Model):
             next_num = (last.id + 1) if last else 1
             self.expense_id = f"EXP-{next_num:06d}"
         super().save(*args, **kwargs)
+
+

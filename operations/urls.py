@@ -3,6 +3,7 @@
 from django.urls import path
 from .views import expenses_views
 
+
 app_name = 'operations'
 
 urlpatterns = [
@@ -16,4 +17,15 @@ urlpatterns = [
 
     # Category quick-add
     path('categories/add/', expenses_views.category_add, name='category_add'),
+
+
+    # Attendance routes
+   # path('attendance/', attendance_views.attendance_list, name='attendance_list'),
+    
+
+    # Staff (all AJAX except list)
+    #path('staff/', salary_views.staff_list, name='staff_list'),
 ]
+
+
+    

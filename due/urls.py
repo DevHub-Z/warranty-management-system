@@ -55,4 +55,16 @@ urlpatterns = [
     path('ledger/<int:pk>/export/', ledger_views.ledger_customer_export, name='ledger_customer_export'),
     path('ledger/<int:pk>/print/', ledger_views.ledger_customer_print, name='ledger_customer_print'),
     path('ledger/export/', ledger_views.ledger_export, name='ledger_export'),
+
+        # ✅ Customer import
+    path('customers/import/', customer_views.customer_import, name='customer_import'),
+    path('customers/import/process/', customer_views.customer_import_process, name='customer_import_process'),
+
+    # due/urls.py
+    path('customers/import/template/', customer_views.customer_import_template, name='customer_import_template'),
+
+
+
+
+
 ]

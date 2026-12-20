@@ -20,6 +20,17 @@ from django.views.decorators.http import require_POST
 
 from due.models import Customer, Due, DuePayment
 
+
+# due/views/customer_views.py — উপরে যোগ করুন
+
+import csv
+import io
+from openpyxl import load_workbook
+
+
+
+
+
 logger = logging.getLogger(__name__)
 
 PAGE_SIZE = 25
@@ -501,5 +512,161 @@ def customer_export(request):
     response['Content-Disposition'] = (
         f'attachment; filename="customers_{stamp}.xlsx"'
     )
+    wb.save(response)
+    return response
+
+
+# ============================================================
+# CUSTOMER IMPORT — Excel / CSV
+# ============================================================
+@login_required
+def customer_import(request):
+    """Page for importing customers from Excel/CSV."""
+    return render(request, 'due/customer_import.html')
+
+
+@login_required
+@require_POST
+def customer_import_process(request):
+    """Process uploaded Excel/CSV file."""
+    if 'file' not in request.FILES:
+        return JsonResponse({'success': False, 'error': 'No file uploaded.'})
+
+    file = request.FILES['file']
+    name = (file.name or '').lower()
+
+    # Validate extension
+    if not (name.endswith('.xlsx') or name.endswith('.csv')):
+        return JsonResponse({
+            'success': False,
+            'error': 'Only .xlsx or .csv files are allowed.'
+        })
+
+    try:
+        rows = []
+        if name.endswith('.xlsx'):
+            wb = load_workbook(file, read_only=True, data_only=True)
+            ws = wb.active
+            for row in ws.iter_rows(values_only=True):
+                rows.append(row)
+        else:
+            # CSV
+            raw = file.read().decode('utf-8-sig')
+            reader = csv.reader(io.StringIO(raw))
+            for row in reader:
+                rows.append(row)
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': f'Failed to read file: {str(e)}'
+        })
+
+    if not rows:
+        return JsonResponse({'success': False, 'error': 'File is empty.'})
+
+    # ── Identify header row ──
+    header = [str(c).strip().lower() if c is not None else '' for c in rows[0]]
+
+    # Try to find columns by header name (flexible)
+    def find_col(keys):
+        for k in keys:
+            for i, h in enumerate(header):
+                if k in h:
+                    return i
+        return None
+
+    name_col = find_col(['name', 'customer', 'নাম'])
+    phone_col = find_col(['phone', 'mobile', 'contact', 'ফোন'])
+    address_col = find_col(['address', 'ঠিকানা'])
+
+    if name_col is None or phone_col is None:
+        return JsonResponse({
+            'success': False,
+            'error': 'Header must contain at least "Name" and "Phone" columns.'
+        })
+
+    # ── Process rows ──
+    added = 0
+    skipped_duplicates = 0
+    skipped_invalid = 0
+    errors = []
+
+    for idx, row in enumerate(rows[1:], start=2):   # start=2 (1-based, header skipped)
+        try:
+            # Get values
+            name_val = row[name_col] if name_col is not None and name_col < len(row) else None
+            phone_val = row[phone_col] if phone_col is not None and phone_col < len(row) else None
+            address_val = row[address_col] if address_col is not None and address_col < len(row) else None
+
+            # Stringify + trim
+            cname = str(name_val).strip() if name_val is not None else ''
+            cphone = str(phone_val).strip() if phone_val is not None else ''
+            caddress = str(address_val).strip() if address_val is not None else ''
+
+            # For Excel phone numbers can be floats like 1712345678.0
+            if cphone.endswith('.0'):
+                cphone = cphone[:-2]
+
+            if not cname or not cphone:
+                skipped_invalid += 1
+                errors.append(f"Row {idx}: Missing name or phone")
+                continue
+
+            # Duplicate check
+            if Customer.objects.filter(phone=cphone).exists():
+                skipped_duplicates += 1
+                continue
+
+            Customer.objects.create(
+                name=cname,
+                phone=cphone,
+                address=caddress or None,
+            )
+            added += 1
+
+        except Exception as e:
+            skipped_invalid += 1
+            errors.append(f"Row {idx}: {str(e)}")
+
+    return JsonResponse({
+        'success': True,
+        'added': added,
+        'skipped_duplicates': skipped_duplicates,
+        'skipped_invalid': skipped_invalid,
+        'errors': errors[:20],   # limit error list
+        'message': f"Import complete: {added} added, {skipped_duplicates} duplicates skipped, {skipped_invalid} invalid.",
+    })
+
+
+# due/views/customer_views.py
+
+@login_required
+def customer_import_template(request):
+    """Download sample Excel template."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Customers'
+
+    headers = ['Name', 'Phone', 'Address']
+    ws.append(headers)
+    for cell in ws[1]:
+        cell.font = Font(bold=True, color='FFFFFF', size=11)
+        cell.fill = PatternFill(start_color='4F46E5', end_color='4F46E5', fill_type='solid')
+        cell.alignment = Alignment(horizontal='center')
+
+    ws.append(['Rahim Uddin', '01712345678', 'Dhaka'])
+    ws.append(['Karim Mia', '01812345678', 'Chittagong'])
+
+    ws.column_dimensions['A'].width = 25
+    ws.column_dimensions['B'].width = 20
+    ws.column_dimensions['C'].width = 40
+
+    response = HttpResponse(
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+    response['Content-Disposition'] = 'attachment; filename="customer_import_template.xlsx"'
     wb.save(response)
     return response
