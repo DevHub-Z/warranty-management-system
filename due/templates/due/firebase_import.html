@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Firebase Backup Import{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8 max-w-6xl">
+
+  <h1 class="text-2xl font-bold text-gray-800 mb-2">Firebase Backup Import</h1>
+  <p class="text-gray-600 mb-6">
+    JSON ফাইল আপলোড করুন → Preview দেখুন → Confirm করলে তবেই ডেটাবেসে লেখা হবে।
+    শুধু <b>customerName</b> দিয়ে Django customer-এর সাথে match করা হয়।
+  </p>
+
+  <div class="bg-white rounded-lg shadow p-6 mb-6">
+    <h2 class="text-lg font-semibold mb-4">১. JSON ফাইল নির্বাচন করুন</h2>
+    <input type="file" id="jsonFile" accept=".json"
+           class="block w-full text-sm text-gray-700 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 p-2">
+    <button id="previewBtn"
+            class="mt-4 px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 disabled:opacity-50">
+      Preview দেখুন (Dry Run)
+    </button>
+    <p id="previewStatus" class="mt-3 text-sm"></p>
+  </div>
+
+  <div id="reportSection" class="hidden">
+    <div class="bg-white rounded-lg shadow p-6 mb-4">
+      <h2 class="text-lg font-semibold mb-4">২. Preview রিপোর্ট</h2>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div class="bg-indigo-50 rounded p-3">
+          <div class="text-xs text-gray-600">Matched customers</div>
+          <div id="cntMatched" class="text-2xl font-bold text-indigo-700">0</div>
+        </div>
+        <div class="bg-green-50 rounded p-3">
+          <div class="text-xs text-gray-600">Due তৈরি হবে</div>
+          <div id="cntDue" class="text-2xl font-bold text-green-700">0</div>
+        </div>
+        <div class="bg-green-50 rounded p-3">
+          <div class="text-xs text-gray-600">Payment তৈরি হবে</div>
+          <div id="cntPayment" class="text-2xl font-bold text-green-700">0</div>
+        </div>
+        <div class="bg-amber-50 rounded p-3">
+          <div class="text-xs text-gray-600">Skip হবে</div>
+          <div id="cntSkip" class="text-2xl font-bold text-amber-700">0</div>
+        </div>
+      </div>
+
+      <!-- ══ MATCHED CUSTOMERS TABLE ══ -->
+      <h3 class="font-semibold text-indigo-700 mb-2 mt-6">Matched Customers</h3>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm border border-gray-200">
+          <thead class="bg-indigo-50">
+            <tr>
+              <th class="px-3 py-2 text-left border-b">#</th>
+              <th class="px-3 py-2 text-left border-b">Django ID</th>
+              <th class="px-3 py-2 text-left border-b">Name</th>
+              <th class="px-3 py-2 text-left border-b">Phone</th>
+              <th class="px-3 py-2 text-right border-b">Due</th>
+              <th class="px-3 py-2 text-right border-b">Payment</th>
+            </tr>
+          </thead>
+          <tbody id="matchedTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- ══ UNMATCHED CUSTOMERS TABLE ══ -->
+      <h3 class="font-semibold text-red-700 mb-2 mt-6">Unmatched Customers</h3>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm border border-gray-200">
+          <thead class="bg-red-50">
+            <tr>
+              <th class="px-3 py-2 text-left border-b">#</th>
+              <th class="px-3 py-2 text-left border-b">Firebase customerName</th>
+              <th class="px-3 py-2 text-left border-b">Reason</th>
+              <th class="px-3 py-2 text-right border-b">Skipped txn</th>
+            </tr>
+          </thead>
+          <tbody id="unmatchedTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="reportDetails" class="space-y-4 text-sm mt-6"></div>
+    </div>
+
+    <div class="bg-yellow-50 border border-yellow-300 rounded-lg p-6">
+      <h2 class="text-lg font-semibold mb-2 text-yellow-800">৩. নিশ্চিত করুন</h2>
+      <p class="text-sm text-yellow-700 mb-4">
+        উপরের Preview রিপোর্ট ভালোভাবে দেখুন। Confirm করলে প্রকৃতপক্ষে
+        ডেটাবেসে Due/Payment তৈরি হবে। এই কাজ undo করা যাবে না।
+      </p>
+      <button id="confirmBtn"
+              class="px-5 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50">
+        হ্যাঁ, Import করুন
+      </button>
+      <span id="confirmStatus" class="ml-3 text-sm"></span>
+    </div>
+  </div>
+
+  <div id="finalSection" class="hidden bg-green-50 border border-green-300 rounded-lg p-6 mt-4">
+    <h2 class="text-lg font-semibold text-green-800 mb-2">Import সম্পন্ন</h2>
+    <div id="finalDetails" class="text-sm text-green-900"></div>
+  </div>
+
+</div>
+
+<script>
+const csrfToken = "{{ csrf_token }}";
+let storedFile = null;
+
+document.getElementById('previewBtn').addEventListener('click', async () => {
+  const fileInput = document.getElementById('jsonFile');
+  const status = document.getElementById('previewStatus');
+
+  if (!fileInput.files.length) {
+    status.textContent = '⚠️ আগে একটি JSON ফাইল নির্বাচন করুন।';
+    status.className = 'mt-3 text-sm text-red-600';
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('file', fileInput.files[0]);
+
+  status.textContent = '⏳ Preview তৈরি হচ্ছে...';
+  status.className = 'mt-3 text-sm text-gray-600';
+
+  try {
+    const res = await fetch("{% url 'due:firebase_import_preview' %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken },
+      body: formData,
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      status.textContent = '❌ ' + (data.error || 'Preview ব্যর্থ');
+      status.className = 'mt-3 text-sm text-red-600';
+      return;
+    }
+
+    storedFile = data.stored_file;
+    renderReport(data);
+    status.textContent = '✅ Preview তৈরি হয়েছে। নিচের রিপোর্ট দেখুন।';
+    status.className = 'mt-3 text-sm text-green-600';
+  } catch (e) {
+    status.textContent = '❌ ' + e.message;
+    status.className = 'mt-3 text-sm text-red-600';
+  }
+});
+
+function renderReport(d) {
+  const matchedCusts = d.matched_customers || [];
+  const unmatchedCusts = d.unmatched_customers || [];
+  const dueList = d.created_due || [];
+  const payList = d.created_payment || [];
+  const dupList = d.skipped_duplicate || [];
+  const unmatchList = d.skipped_unmatched || [];
+  const invalidList = d.skipped_invalid || [];
+
+  document.getElementById('cntMatched').textContent =
+    d.matched_customers_count != null ? d.matched_customers_count : matchedCusts.length;
+  document.getElementById('cntDue').textContent = dueList.length;
+  document.getElementById('cntPayment').textContent = payList.length;
+  document.getElementById('cntSkip').textContent =
+    dupList.length + unmatchList.length + invalidList.length;
+
+  // ── Matched table ──
+  const mtb = document.getElementById('matchedTableBody');
+  mtb.innerHTML = '';
+  if (matchedCusts.length === 0) {
+    mtb.innerHTML = '<tr><td colspan="6" class="px-3 py-3 text-center text-gray-400">কোনো matched customer নেই</td></tr>';
+  } else {
+    matchedCusts.forEach((c, i) => {
+      mtb.innerHTML += `
+        <tr class="hover:bg-gray-50">
+          <td class="px-3 py-2 border-b">${i + 1}</td>
+          <td class="px-3 py-2 border-b font-mono text-xs">${c.django_customer_id || ''}</td>
+          <td class="px-3 py-2 border-b">${c.name || ''}</td>
+          <td class="px-3 py-2 border-b">${c.phone || ''}</td>
+          <td class="px-3 py-2 border-b text-right">${c.due_count || 0}</td>
+          <td class="px-3 py-2 border-b text-right">${c.payment_count || 0}</td>
+        </tr>`;
+    });
+  }
+
+  // ── Unmatched table ──
+  const utb = document.getElementById('unmatchedTableBody');
+  utb.innerHTML = '';
+  if (unmatchedCusts.length === 0) {
+    utb.innerHTML = '<tr><td colspan="4" class="px-3 py-3 text-center text-gray-400">সব customer matched ✅</td></tr>';
+  } else {
+    unmatchedCusts.forEach((u, i) => {
+      utb.innerHTML += `
+        <tr class="hover:bg-gray-50">
+          <td class="px-3 py-2 border-b">${i + 1}</td>
+          <td class="px-3 py-2 border-b">${u.customerName || '—'}</td>
+          <td class="px-3 py-2 border-b text-xs">${u.reason || ''}</td>
+          <td class="px-3 py-2 border-b text-right">${u.affected_txns || 0}</td>
+        </tr>`;
+    });
+  }
+
+  // ── Detail sections ──
+  const container = document.getElementById('reportDetails');
+  container.innerHTML = '';
+
+  if (dueList.length) {
+    container.appendChild(makeSection(
+      'তৈরি হবে — Due', 'text-green-700',
+      dueList.map(r =>
+        `<div>${r.firebase_txn_ref} → ${r.customer_name} (${r.django_customer_id || ''}) — ${r.amount}</div>`
+      )
+    ));
+  }
+
+  if (payList.length) {
+    container.appendChild(makeSection(
+      'তৈরি হবে — Payment', 'text-green-700',
+      payList.map(r =>
+        `<div>${r.firebase_txn_ref} → ${r.customer_name} (${r.django_customer_id || ''}) — ${r.amount}${r.note ? ' (' + r.note + ')' : ''}</div>`
+      )
+    ));
+  }
+
+  if (dupList.length) {
+    container.appendChild(makeSection(
+      'Duplicate — skip', 'text-amber-700',
+      dupList.map(r =>
+        `<div>${r.firebase_txn_ref} (${r.model || '?'}) — আগেই import হয়েছে</div>`
+      )
+    ));
+  }
+
+  if (invalidList.length) {
+    container.appendChild(makeSection(
+      'অবৈধ ডেটা — skip', 'text-red-700',
+      invalidList.map(r =>
+        `<div>${r.firebase_txn_ref || '—'} — ${r.reason}</div>`
+      )
+    ));
+  }
+
+  document.getElementById('reportSection').classList.remove('hidden');
+}
+
+function makeSection(title, colorClass, itemsHtml) {
+  const div = document.createElement('div');
+  div.innerHTML = `
+    <h3 class="font-semibold ${colorClass} mb-1">${title} (${itemsHtml.length})</h3>
+    <div class="bg-gray-50 rounded p-2 space-y-1 max-h-48 overflow-y-auto text-xs">
+      ${itemsHtml.join('')}
+    </div>
+  `;
+  return div;
+}
+
+document.getElementById('confirmBtn').addEventListener('click', async () => {
+  if (!storedFile) {
+    alert('আগে Preview চালান।');
+    return;
+  }
+  if (!confirm('নিশ্চিত? ডেটাবেসে Due/Payment তৈরি হবে। এই কাজ undo করা যাবে না।')) {
+    return;
+  }
+
+  const btn = document.getElementById('confirmBtn');
+  const status = document.getElementById('confirmStatus');
+  btn.disabled = true;
+  status.textContent = '⏳ Import হচ্ছে...';
+
+  const fd = new FormData();
+  fd.append('stored_file', storedFile);
+
+  try {
+    const res = await fetch("{% url 'due:firebase_import_confirm' %}", {
+      method: 'POST',
+      headers: { 'X-CSRFToken': csrfToken },
+      body: fd,
+    });
+    const data = await res.json();
+
+    if (!data.success) {
+      status.textContent = '❌ ' + (data.error || 'Import ব্যর্থ');
+      status.className = 'ml-3 text-sm text-red-600';
+      btn.disabled = false;
+      return;
+    }
+
+    status.textContent = '✅ Import সম্পন্ন';
+    status.className = 'ml-3 text-sm text-green-600';
+
+    const dueCount = (data.created_due || []).length;
+    const payCount = (data.created_payment || []).length;
+    const itemCount = data.created_items_count || 0;
+    const skipCount = (data.skipped_duplicate || []).length +
+      (data.skipped_unmatched || []).length +
+      (data.skipped_invalid || []).length;
+
+    document.getElementById('finalDetails').innerHTML = `
+      <div>Due তৈরি হয়েছে: <b>${dueCount}</b></div>
+      <div>Payment তৈরি হয়েছে: <b>${payCount}</b></div>
+      <div>DueItem তৈরি হয়েছে: <b>${itemCount}</b></div>
+      <div>Skip হয়েছে: <b>${skipCount}</b></div>
+    `;
+    document.getElementById('finalSection').classList.remove('hidden');
+    document.getElementById('reportSection').classList.add('hidden');
+  } catch (e) {
+    status.textContent = '❌ ' + e.message;
+    status.className = 'ml-3 text-sm text-red-600';
+    btn.disabled = false;
+  }
+});
+</script>
+
+{% endblock %}

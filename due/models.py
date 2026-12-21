@@ -76,6 +76,11 @@ class Due(models.Model):
     due_date = models.DateField(blank=True, null=True)
     expected_date = models.DateField(blank=True, null=True)
     remarks = models.TextField(blank=True, null=True)
+
+    # due/models.py — Due model-এ যোগ করুন
+    firebase_id = models.CharField(max_length=128, unique=True, null=True, blank=True)
+    firebase_created_at = models.DateTimeField(null=True, blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -125,6 +130,10 @@ class DuePayment(models.Model):
     payment_method = models.CharField(max_length=20, choices=PAYMENT_METHODS, default='cash')
     note = models.TextField(blank=True, null=True)
     paid_at = models.DateTimeField(default=timezone.now)
+
+    firebase_id = models.CharField(max_length=128, unique=True, null=True, blank=True)
+
+    
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

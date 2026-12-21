@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'tailwind',
     'theme',
     'django_browser_reload',
+    'django_auto_logout',
 
     # Local apps
     'warranty',
@@ -57,6 +58,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django_auto_logout.middleware.auto_logout',
     
 ]
 if DEBUG:
@@ -77,6 +79,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'warranty.context_processors.shop_settings',
+                'django_auto_logout.context_processors.auto_logout_client',
                 # ✅ Due Manage
                 'due.context_processors.due_summary',
             ],
@@ -121,6 +124,14 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
+
+from datetime import timedelta
+
+AUTO_LOGOUT = {
+    'IDLE_TIME': timedelta(minutes=10),  # ১০ মিনিট নিষ্ক্রিয় থাকলে logout
+    'REDIRECT_TO_LOGIN_IMMEDIATELY': True,  # মেয়াদ শেষ হলে সরাসরি login পেজে রিডাইরেক্ট
+    'MESSAGE': 'You have been logged out due to inactivity.',
+}
 # ============================================================
 # I18N / TZ
 # ============================================================

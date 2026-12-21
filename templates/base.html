@@ -17,6 +17,7 @@
         }
     </style>
 </head>
+
 <body class="h-full bg-slate-100 text-slate-800 dark:bg-slate-950 dark:text-slate-100">
 
     {% if user.is_authenticated %}
@@ -132,5 +133,7 @@
 
     <script src="{% static 'js/dashboard.js' %}"></script>
     {% block extra_js %}{% endblock %}
+
+    {{ redirect_to_login_immediately }}
 </body>
 </html>

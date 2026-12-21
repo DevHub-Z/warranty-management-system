@@ -10,7 +10,7 @@ from due.views import (
     ledger_views,
     report_views,
 )
-
+from due.views import firebase_import_views
 # Single canonical implementation used by both due-entry and collection search UIs.
 from due.views.due_views import customer_search
 
@@ -62,7 +62,23 @@ urlpatterns = [
 
     # due/urls.py
     path('customers/import/template/', customer_views.customer_import_template, name='customer_import_template'),
+    
+    # due/urls.py
 
+    path('customers/import/preview/', customer_views.customer_import_preview,
+        name='customer_import_preview'),
+    path('customers/import/confirm/', customer_views.customer_import_confirm,
+        name='customer_import_confirm'),
+
+
+
+
+    path('firebase-import/', firebase_import_views.import_page,
+         name='firebase_import_page'),
+    path('firebase-import/preview/', firebase_import_views.import_preview,
+         name='firebase_import_preview'),
+    path('firebase-import/confirm/', firebase_import_views.import_confirm,
+         name='firebase_import_confirm'),
 
 
 

@@ -15,6 +15,7 @@
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+
             <!-- Export Dropdown -->
             <div class="relative" id="export-dropdown-wrap">
                 <button type="button" id="export-btn"
@@ -27,7 +28,27 @@
                     Export
                 </button>
 
-                <!-- ✅ NEW: Import button -->
+                <div id="export-menu" class="hidden absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50">
+                    <a href="{% url 'due:customer_export' %}?format=excel{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Excel (.xlsx)
+                    </a>
+                    <a href="{% url 'due:customer_export' %}?format=csv{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
+                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                        </svg>
+                        CSV (.csv)
+                    </a>
+                </div>
+            </div>
+
+            <!-- ✅ Import button -->
             <a href="{% url 'due:customer_import' %}"
                class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition
                       dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
@@ -38,33 +59,17 @@
                 Import
             </a>
 
+            <!-- ✅ Compact Template Download button -->
             <a href="{% url 'due:customer_import_template' %}"
-            class="inline-flex items-center gap-2 text-sm text-indigo-600 hover:text-indigo-800 dark:text-indigo-400">
+               title="Download sample Excel template"
+               class="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-indigo-600 bg-indigo-50 border border-indigo-200 rounded-lg hover:bg-indigo-100 transition
+                      dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800 dark:hover:bg-indigo-900/50">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                Download Sample Template
+                Template
             </a>
-                <div id="export-menu" class="hidden absolute right-0 mt-1 w-44 bg-white dark:bg-slate-800 rounded-lg shadow-lg border border-slate-200 dark:border-slate-700 py-1 z-50">
-                    <a href="{% url 'due:customer_export' %}?format=excel{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}"
-                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
-                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        Excel (.xlsx)
-                    </a>
-                    <a href="{% url 'due:customer_export' %}?format=csv{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}"
-                       class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
-                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                        </svg>
-                        CSV (.csv)
-                    </a>
-                </div>
-            </div>
 
             <button type="button" id="add-customer-btn"
                class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
@@ -78,7 +83,6 @@
 
     <!-- State Cards (4) -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <!-- Total Customers -->
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
             <div class="flex items-start justify-between">
                 <div>
@@ -94,7 +98,6 @@
             </div>
         </div>
 
-        <!-- Due Customers -->
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
             <div class="flex items-start justify-between">
                 <div>
@@ -110,7 +113,6 @@
             </div>
         </div>
 
-        <!-- Total Due -->
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
             <div class="flex items-start justify-between">
                 <div>
@@ -126,7 +128,6 @@
             </div>
         </div>
 
-        <!-- Total Collection -->
         <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
             <div class="flex items-start justify-between">
                 <div>
@@ -143,7 +144,7 @@
         </div>
     </div>
 
-    <!-- Search + Filter -->
+    <!-- Search + Filter + Sort -->
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4 mb-4">
         <form method="get" class="flex flex-col md:flex-row gap-3">
             <div class="flex-1 relative">
@@ -165,6 +166,21 @@
                 <option value="year" {% if period == 'year' %}selected{% endif %}>This Year</option>
             </select>
 
+            <!-- ✅ Sort dropdown -->
+            <select name="sort"
+                onchange="this.form.submit()"
+                class="px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                       dark:bg-slate-800 dark:border-slate-700 dark:text-white">
+                <option value="created_desc" {% if sort == 'created_desc' %}selected{% endif %}>Newest first</option>
+                <option value="created_asc" {% if sort == 'created_asc' %}selected{% endif %}>Oldest first</option>
+                <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>Name (A → Z)</option>
+                <option value="name_desc" {% if sort == 'name_desc' %}selected{% endif %}>Name (Z → A)</option>
+                <option value="customer_id_asc" {% if sort == 'customer_id_asc' %}selected{% endif %}>Customer ID (asc)</option>
+                <option value="customer_id_desc" {% if sort == 'customer_id_desc' %}selected{% endif %}>Customer ID (desc)</option>
+                <option value="phone_asc" {% if sort == 'phone_asc' %}selected{% endif %}>Phone (asc)</option>
+                <option value="phone_desc" {% if sort == 'phone_desc' %}selected{% endif %}>Phone (desc)</option>
+            </select>
+
             <button type="submit"
                 class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
                 Apply
@@ -184,7 +200,6 @@
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col">
 
         {% if page_obj.object_list %}
-        <!-- Scrollable table body -->
         <div class="overflow-x-auto overflow-y-auto" style="max-height: 60vh;">
             <table class="w-full text-sm min-w-[800px]">
                 <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-10">
@@ -215,7 +230,6 @@
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex items-center gap-2">
-                                <!-- View -->
                                 <button type="button"
                                         data-customer-view="{{ c.pk }}"
                                         title="View Customer"
@@ -229,7 +243,6 @@
                                     </svg>
                                 </button>
 
-                                <!-- Edit -->
                                 <button type="button"
                                         data-customer-edit="{{ c.pk }}"
                                         data-customer-name="{{ c.name }}"
@@ -244,7 +257,6 @@
                                     </svg>
                                 </button>
 
-                                <!-- Delete -->
                                 <button type="button"
                                         data-customer-delete="{{ c.pk }}"
                                         data-customer-name="{{ c.name }}"
@@ -264,7 +276,7 @@
             </table>
         </div>
 
-        <!-- Pagination -->
+        <!-- Pagination — sort প্রিজার্ভ -->
         {% if page_obj.has_other_pages %}
         <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2 flex-shrink-0">
             <p class="text-sm text-slate-500 dark:text-slate-400">
@@ -272,11 +284,11 @@
             </p>
             <div class="flex items-center gap-1">
                 {% if page_obj.has_previous %}
-                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}"
+                <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
                    class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Prev</a>
                 {% endif %}
                 {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}"
+                <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if period %}&period={{ period }}{% endif %}{% if sort %}&sort={{ sort }}{% endif %}"
                    class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-600 rounded hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300">Next</a>
                 {% endif %}
             </div>
@@ -441,7 +453,6 @@
 (function () {
     'use strict';
 
-    // ============ TOAST ============
     function showToast(message, type) {
         type = type || 'success';
         const colors = {
@@ -528,13 +539,10 @@
         formError.classList.add('hidden');
     }
 
-    // Open add
     document.getElementById('add-customer-btn').addEventListener('click', openAddModal);
-    // empty state add button (if present)
     const emptyAddBtn = document.getElementById('empty-add-btn');
     if (emptyAddBtn) emptyAddBtn.addEventListener('click', openAddModal);
 
-    // Open edit
     document.querySelectorAll('[data-customer-edit]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             openEditModal(
@@ -546,14 +554,12 @@
         });
     });
 
-    // Close
     document.getElementById('customer-form-close').addEventListener('click', closeFormModal);
     document.getElementById('customer-form-cancel').addEventListener('click', closeFormModal);
     formModal.addEventListener('click', function (e) {
         if (e.target === formModal) closeFormModal();
     });
 
-    // Submit add/edit
     form.addEventListener('submit', async function (e) {
         e.preventDefault();
         formError.classList.add('hidden');

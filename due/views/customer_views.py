@@ -1,12 +1,14 @@
 # due/views/customer_views.py
 
 import csv
+import io
 import json
 import logging
 from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
+from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import (
@@ -18,17 +20,9 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from due.models import Customer, Due, DuePayment
-
-
-# due/views/customer_views.py — উপরে যোগ করুন
-
-import csv
-import io
 from openpyxl import load_workbook
 
-
-
+from due.models import Customer, Due, DuePayment
 
 
 logger = logging.getLogger(__name__)
@@ -43,10 +37,6 @@ _ZERO = Value(Decimal('0'), output_field=DecimalField(max_digits=14, decimal_pla
 # HELPERS
 # ============================================================
 def _get_payload(request):
-    """Return dict from JSON body or POST form data.
-
-    Returns None if Content-Type is JSON but body is malformed.
-    """
     ct = (request.content_type or '').lower()
     if 'application/json' in ct:
         try:
@@ -56,11 +46,43 @@ def _get_payload(request):
     return request.POST.dict()
 
 
-def _paid_per_due_subquery():
-    """Correlated subquery: total paid per Due.
-
-    Uses the real `due_duepayment.amount` column — NOT a property.
+def _normalize_phone(raw):
     """
+    Excel/CSV থেকে আসা phone normalize করে যাতে 선행 '0' না হারায়।
+
+    - None/খালি → ''
+    - float string '1712345678.0' → '1712345678'
+    - space/dash/bracket সরিয়ে দেয়
+    - '+880...' / '880...' → '0...'
+    - 10 digit number (0 ছাড়া) → '0' prefix যোগ
+    """
+    if raw is None:
+        return ''
+    s = str(raw).strip()
+    if not s:
+        return ''
+
+    # Excel float suffix
+    if s.endswith('.0'):
+        s = s[:-2]
+
+    # space, dash, bracket সরান
+    s = s.replace(' ', '').replace('-', '').replace('(', '').replace(')', '')
+
+    # +880 / 880 → 0
+    if s.startswith('+880'):
+        s = '0' + s[4:]
+    elif s.startswith('880') and len(s) >= 13:
+        s = '0' + s[3:]
+
+    # 10 digit → 0 prefix
+    if s.isdigit() and len(s) == 10:
+        s = '0' + s
+
+    return s
+
+
+def _paid_per_due_subquery():
     return Coalesce(
         Subquery(
             DuePayment.objects
@@ -75,12 +97,6 @@ def _paid_per_due_subquery():
 
 
 def _customer_due_subquery():
-    """Correlated subquery: total remaining due for a Customer.
-
-    `remaining` is a property, so we can't sum it directly. Instead we
-    compute per-Due `amount - SUM(payments)` in SQL, then sum that per
-    customer. Also works for dues with zero payments (paid = 0).
-    """
     return Coalesce(
         Subquery(
             Due.objects
@@ -108,10 +124,23 @@ def _customer_due_subquery():
     )
 
 
+SORT_MAP = {
+    'created_desc': '-created_at',
+    'created_asc': 'created_at',
+    'name_asc': 'name',
+    'name_desc': '-name',
+    'phone_asc': 'phone',
+    'phone_desc': '-phone',
+    'customer_id_asc': 'customer_id',
+    'customer_id_desc': '-customer_id',
+}
+
+
 def _build_customer_queryset(request):
-    """Filtered Customer queryset shared by list + export."""
+    """Filtered + sorted Customer queryset shared by list + export."""
     query = (request.GET.get('q') or '').strip()
     period = (request.GET.get('period') or 'all').strip()
+    sort = (request.GET.get('sort') or 'created_desc').strip()
 
     qs = Customer.objects.all()
 
@@ -131,7 +160,10 @@ def _build_customer_queryset(request):
     elif period == 'year':
         qs = qs.filter(created_at__gte=now - timedelta(days=365))
 
-    return qs, query, period
+    order_field = SORT_MAP.get(sort, '-created_at')
+    qs = qs.order_by(order_field, '-id')
+
+    return qs, query, period, sort
 
 
 # ============================================================
@@ -139,13 +171,8 @@ def _build_customer_queryset(request):
 # ============================================================
 @login_required
 def customer_list(request):
-    customers, query, period = _build_customer_queryset(request)
+    customers, query, period, sort = _build_customer_queryset(request)
 
-    # ── Summary cards — GLOBAL (unfiltered) ────────────────────
-    # Everything below uses real DB columns only:
-    #   - Customer count: trivial
-    #   - total_due:      Due.amount per customer, minus payments per due
-    #   - total_collection: sum of every DuePayment.amount
     total_customers = Customer.objects.count()
 
     customers_with_due = Customer.objects.annotate(_due=_customer_due_subquery())
@@ -156,12 +183,9 @@ def customer_list(request):
         DuePayment.objects.aggregate(t=Sum('amount'))['t'] or Decimal('0')
     )
 
-    # ── Pagination ─────────────────────────────────────────────
-    paginator = Paginator(customers.order_by('-created_at', '-id'), PAGE_SIZE)
+    paginator = Paginator(customers, PAGE_SIZE)
     page_obj = paginator.get_page(request.GET.get('page'))
 
-    # Attach `total_due` to each row without 25 property-queries per page.
-    # We annotate only the page's ids so we do one extra query total.
     page_ids = [c.pk for c in page_obj]
     if page_ids:
         due_map = dict(
@@ -180,6 +204,7 @@ def customer_list(request):
         'page_obj': page_obj,
         'query': query,
         'period': period,
+        'sort': sort,
         'total_customers': total_customers,
         'due_customers': due_customers,
         'total_due': total_due,
@@ -202,7 +227,7 @@ def customer_add(request):
         )
 
     name = (data.get('name') or '').strip()
-    phone = (data.get('phone') or '').strip()
+    phone = _normalize_phone(data.get('phone'))
     address = (data.get('address') or '').strip()
 
     if not name:
@@ -263,7 +288,7 @@ def customer_edit(request, pk):
         )
 
     name = (data.get('name') or '').strip()
-    phone = (data.get('phone') or '').strip()
+    phone = _normalize_phone(data.get('phone'))
     address = (data.get('address') or '').strip()
 
     if not name:
@@ -350,7 +375,6 @@ def customer_detail(request, pk):
             'created_at': d.created_at.strftime('%d %b %Y') if d.created_at else '',
         })
 
-    # Compute aggregate totals in SQL, not via properties.
     due_annotated = Customer.objects.filter(pk=pk).annotate(
         _due=_customer_due_subquery(),
         _paid=Coalesce(
@@ -395,12 +419,8 @@ def customer_export(request):
     if fmt not in ('excel', 'csv'):
         fmt = 'excel'
 
-    customers, _query, _period = _build_customer_queryset(request)
-    customers = (
-        customers
-        .annotate(_due=_customer_due_subquery())
-        .order_by('-created_at', '-id')
-    )
+    customers, _query, _period, _sort = _build_customer_queryset(request)
+    customers = customers.annotate(_due=_customer_due_subquery())
 
     row_count = customers.count()
     if row_count > MAX_EXPORT_ROWS:
@@ -421,7 +441,6 @@ def customer_export(request):
     ]
     rows = []
     for c in customers:
-        # `total_paid` per customer = sum of payments linked via DuePayment.customer
         paid = (
             DuePayment.objects
             .filter(customer=c)
@@ -440,7 +459,6 @@ def customer_export(request):
 
     stamp = timezone.localdate().isoformat()
 
-    # ── CSV ─────────────────────────────────────────────────
     if fmt == 'csv':
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = (
@@ -451,7 +469,6 @@ def customer_export(request):
         writer.writerows(rows)
         return response
 
-    # ── Excel ───────────────────────────────────────────────
     try:
         from openpyxl import Workbook
         from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -521,25 +538,22 @@ def customer_export(request):
 # ============================================================
 @login_required
 def customer_import(request):
-    """Page for importing customers from Excel/CSV."""
     return render(request, 'due/customer_import.html')
 
 
 @login_required
 @require_POST
-def customer_import_process(request):
-    """Process uploaded Excel/CSV file."""
+def customer_import_preview(request):
+    """Preview — ফাইল পড়ে দেখায় কী কী হবে, DB-তে কিছুই লেখা হয় না।"""
     if 'file' not in request.FILES:
         return JsonResponse({'success': False, 'error': 'No file uploaded.'})
 
     file = request.FILES['file']
     name = (file.name or '').lower()
 
-    # Validate extension
     if not (name.endswith('.xlsx') or name.endswith('.csv')):
         return JsonResponse({
-            'success': False,
-            'error': 'Only .xlsx or .csv files are allowed.'
+            'success': False, 'error': 'Only .xlsx or .csv files are allowed.'
         })
 
     try:
@@ -550,24 +564,18 @@ def customer_import_process(request):
             for row in ws.iter_rows(values_only=True):
                 rows.append(row)
         else:
-            # CSV
             raw = file.read().decode('utf-8-sig')
             reader = csv.reader(io.StringIO(raw))
             for row in reader:
                 rows.append(row)
     except Exception as e:
-        return JsonResponse({
-            'success': False,
-            'error': f'Failed to read file: {str(e)}'
-        })
+        return JsonResponse({'success': False, 'error': f'Failed to read file: {e}'})
 
     if not rows:
         return JsonResponse({'success': False, 'error': 'File is empty.'})
 
-    # ── Identify header row ──
     header = [str(c).strip().lower() if c is not None else '' for c in rows[0]]
 
-    # Try to find columns by header name (flexible)
     def find_col(keys):
         for k in keys:
             for i, h in enumerate(header):
@@ -585,38 +593,247 @@ def customer_import_process(request):
             'error': 'Header must contain at least "Name" and "Phone" columns.'
         })
 
-    # ── Process rows ──
+    will_add = []
+    will_skip_duplicate = []
+    will_skip_invalid = []
+    seen_phones = {}
+
+    for idx, row in enumerate(rows[1:], start=2):
+        try:
+            name_val = row[name_col] if name_col < len(row) else None
+            phone_val = row[phone_col] if phone_col < len(row) else None
+            address_val = row[address_col] if address_col is not None and address_col < len(row) else None
+
+            cname = str(name_val).strip() if name_val is not None else ''
+            cphone = _normalize_phone(phone_val)
+            caddress = str(address_val).strip() if address_val is not None else ''
+
+            if not cname or not cphone:
+                will_skip_invalid.append({
+                    "row": idx, "name": cname, "phone": cphone,
+                    "reason": "Name অথবা Phone খালি",
+                })
+                continue
+
+            if Customer.objects.filter(phone=cphone).exists():
+                will_skip_duplicate.append({
+                    "row": idx, "name": cname, "phone": cphone,
+                    "reason": "Phone DB-তে আগেই আছে",
+                })
+                continue
+
+            if cphone in seen_phones:
+                will_skip_duplicate.append({
+                    "row": idx, "name": cname, "phone": cphone,
+                    "reason": f"একই ফাইলে row {seen_phones[cphone]}তেও আছে",
+                })
+                continue
+
+            seen_phones[cphone] = idx
+            will_add.append({
+                "row": idx, "name": cname, "phone": cphone,
+                "address": caddress,
+            })
+
+        except Exception as e:
+            will_skip_invalid.append({
+                "row": idx, "reason": f"Error: {e}",
+            })
+
+    tmp_name = default_storage.save(
+        f'customer_uploads/{request.user.id}_{file.name}', file,
+    )
+
+    return JsonResponse({
+        'success': True,
+        'stored_file': tmp_name,
+        'will_add': will_add,
+        'will_skip_duplicate': will_skip_duplicate,
+        'will_skip_invalid': will_skip_invalid,
+        'total_rows': len(rows) - 1,
+    })
+
+
+@login_required
+@require_POST
+def customer_import_confirm(request):
+    """Confirm — stored_file থেকে প্রকৃত import।"""
+    stored_file = request.POST.get('stored_file')
+    if not stored_file or not default_storage.exists(stored_file):
+        return JsonResponse({'success': False, 'error': 'Stored file not found.'})
+
+    try:
+        with default_storage.open(stored_file, 'rb') as f:
+            content = f.read()
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': f'Read failed: {e}'})
+
+    name = stored_file.lower()
+
+    try:
+        rows = []
+        if name.endswith('.xlsx'):
+            from io import BytesIO
+            wb = load_workbook(BytesIO(content), read_only=True, data_only=True)
+            ws = wb.active
+            for row in ws.iter_rows(values_only=True):
+                rows.append(row)
+        else:
+            raw = content.decode('utf-8-sig')
+            reader = csv.reader(io.StringIO(raw))
+            for row in reader:
+                rows.append(row)
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': f'Read failed: {e}'})
+
+    if not rows:
+        return JsonResponse({'success': False, 'error': 'File empty.'})
+
+    header = [str(c).strip().lower() if c is not None else '' for c in rows[0]]
+
+    def find_col(keys):
+        for k in keys:
+            for i, h in enumerate(header):
+                if k in h:
+                    return i
+        return None
+
+    name_col = find_col(['name', 'customer', 'নাম'])
+    phone_col = find_col(['phone', 'mobile', 'contact', 'ফোন'])
+    address_col = find_col(['address', 'ঠিকানা'])
+
+    if name_col is None or phone_col is None:
+        return JsonResponse({'success': False, 'error': 'Header must contain Name and Phone.'})
+
     added = 0
     skipped_duplicates = 0
     skipped_invalid = 0
     errors = []
+    seen_phones = set()
 
-    for idx, row in enumerate(rows[1:], start=2):   # start=2 (1-based, header skipped)
+    for idx, row in enumerate(rows[1:], start=2):
         try:
-            # Get values
+            name_val = row[name_col] if name_col < len(row) else None
+            phone_val = row[phone_col] if phone_col < len(row) else None
+            address_val = row[address_col] if address_col is not None and address_col < len(row) else None
+
+            cname = str(name_val).strip() if name_val is not None else ''
+            cphone = _normalize_phone(phone_val)
+            caddress = str(address_val).strip() if address_val is not None else ''
+
+            if not cname or not cphone:
+                skipped_invalid += 1
+                errors.append(f"Row {idx}: Name বা Phone খালি")
+                continue
+
+            if Customer.objects.filter(phone=cphone).exists() or cphone in seen_phones:
+                skipped_duplicates += 1
+                continue
+
+            seen_phones.add(cphone)
+            Customer.objects.create(name=cname, phone=cphone, address=caddress or None)
+            added += 1
+
+        except Exception as e:
+            skipped_invalid += 1
+            errors.append(f"Row {idx}: {e}")
+
+    try:
+        default_storage.delete(stored_file)
+    except Exception:
+        pass
+
+    return JsonResponse({
+        'success': True,
+        'added': added,
+        'skipped_duplicates': skipped_duplicates,
+        'skipped_invalid': skipped_invalid,
+        'errors': errors[:20],
+    })
+
+
+@login_required
+@require_POST
+def customer_import_process(request):
+    """Legacy endpoint — সরাসরি import (Preview ছাড়া)।"""
+    if 'file' not in request.FILES:
+        return JsonResponse({'success': False, 'error': 'No file uploaded.'})
+
+    file = request.FILES['file']
+    name = (file.name or '').lower()
+
+    if not (name.endswith('.xlsx') or name.endswith('.csv')):
+        return JsonResponse({
+            'success': False,
+            'error': 'Only .xlsx or .csv files are allowed.'
+        })
+
+    try:
+        rows = []
+        if name.endswith('.xlsx'):
+            wb = load_workbook(file, read_only=True, data_only=True)
+            ws = wb.active
+            for row in ws.iter_rows(values_only=True):
+                rows.append(row)
+        else:
+            raw = file.read().decode('utf-8-sig')
+            reader = csv.reader(io.StringIO(raw))
+            for row in reader:
+                rows.append(row)
+    except Exception as e:
+        return JsonResponse({
+            'success': False,
+            'error': f'Failed to read file: {str(e)}'
+        })
+
+    if not rows:
+        return JsonResponse({'success': False, 'error': 'File is empty.'})
+
+    header = [str(c).strip().lower() if c is not None else '' for c in rows[0]]
+
+    def find_col(keys):
+        for k in keys:
+            for i, h in enumerate(header):
+                if k in h:
+                    return i
+        return None
+
+    name_col = find_col(['name', 'customer', 'নাম'])
+    phone_col = find_col(['phone', 'mobile', 'contact', 'ফোন'])
+    address_col = find_col(['address', 'ঠিকানা'])
+
+    if name_col is None or phone_col is None:
+        return JsonResponse({
+            'success': False,
+            'error': 'Header must contain at least "Name" and "Phone" columns.'
+        })
+
+    added = 0
+    skipped_duplicates = 0
+    skipped_invalid = 0
+    errors = []
+    seen_phones = set()
+
+    for idx, row in enumerate(rows[1:], start=2):
+        try:
             name_val = row[name_col] if name_col is not None and name_col < len(row) else None
             phone_val = row[phone_col] if phone_col is not None and phone_col < len(row) else None
             address_val = row[address_col] if address_col is not None and address_col < len(row) else None
 
-            # Stringify + trim
             cname = str(name_val).strip() if name_val is not None else ''
-            cphone = str(phone_val).strip() if phone_val is not None else ''
+            cphone = _normalize_phone(phone_val)
             caddress = str(address_val).strip() if address_val is not None else ''
-
-            # For Excel phone numbers can be floats like 1712345678.0
-            if cphone.endswith('.0'):
-                cphone = cphone[:-2]
 
             if not cname or not cphone:
                 skipped_invalid += 1
                 errors.append(f"Row {idx}: Missing name or phone")
                 continue
 
-            # Duplicate check
-            if Customer.objects.filter(phone=cphone).exists():
+            if Customer.objects.filter(phone=cphone).exists() or cphone in seen_phones:
                 skipped_duplicates += 1
                 continue
 
+            seen_phones.add(cphone)
             Customer.objects.create(
                 name=cname,
                 phone=cphone,
@@ -633,16 +850,14 @@ def customer_import_process(request):
         'added': added,
         'skipped_duplicates': skipped_duplicates,
         'skipped_invalid': skipped_invalid,
-        'errors': errors[:20],   # limit error list
+        'errors': errors[:20],
         'message': f"Import complete: {added} added, {skipped_duplicates} duplicates skipped, {skipped_invalid} invalid.",
     })
 
 
-# due/views/customer_views.py
-
 @login_required
 def customer_import_template(request):
-    """Download sample Excel template."""
+    """Download sample Excel template — Phone column Text format-এ।"""
     from openpyxl import Workbook
     from openpyxl.styles import Font, PatternFill, Alignment
 
@@ -657,8 +872,14 @@ def customer_import_template(request):
         cell.fill = PatternFill(start_color='4F46E5', end_color='4F46E5', fill_type='solid')
         cell.alignment = Alignment(horizontal='center')
 
+    # Sample data — phone সঠিকভাবে string হিসেবে
     ws.append(['Rahim Uddin', '01712345678', 'Dhaka'])
     ws.append(['Karim Mia', '01812345678', 'Chittagong'])
+
+    # ✅ Phone column (B) Text format — যাতে 선행 0 না হারায়
+    for row in ws.iter_rows(min_row=2, min_col=2, max_col=2):
+        for cell in row:
+            cell.number_format = '@'
 
     ws.column_dimensions['A'].width = 25
     ws.column_dimensions['B'].width = 20

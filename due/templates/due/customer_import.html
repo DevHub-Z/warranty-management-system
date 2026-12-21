@@ -4,154 +4,187 @@
 {% block page_title %}Import Customers{% endblock %}
 
 {% block content %}
-<div class="p-4 md:p-6 max-w-3xl mx-auto">
+<div class="p-4 md:p-6 max-w-5xl mx-auto">
 
-    <!-- Header -->
-    <div class="flex items-center gap-3 mb-6">
-        <a href="{% url 'due:customer_list' %}"
-           class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 transition
-                  dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-            </svg>
-        </a>
-        <div>
-            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Import Customers</h1>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Upload Excel or CSV file to bulk-add customers
-            </p>
+  <!-- Header -->
+  <div class="flex items-center gap-3 mb-6">
+    <a href="{% url 'due:customer_list' %}"
+       class="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-white border border-slate-300 text-slate-600 hover:bg-slate-50 transition
+              dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg>
+    </a>
+    <div>
+      <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Import Customers</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+        Upload → Preview → Confirm → Import
+      </p>
+    </div>
+  </div>
+
+  <!-- File Format Card -->
+  <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-5 mb-6">
+    <h3 class="text-sm font-semibold text-slate-800 dark:text-white mb-3 flex items-center gap-2">
+      <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      File Format
+    </h3>
+    <div class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
+      <p>Header row must contain at least:</p>
+      <ul class="list-disc list-inside ml-2 space-y-1">
+        <li><strong>Name</strong> — Customer's full name</li>
+        <li><strong>Phone</strong> — Phone number (must be unique)</li>
+        <li><strong>Address</strong> — (optional)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Upload Card -->
+  <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-6 mb-6">
+
+    <h2 class="text-base font-semibold mb-4 text-slate-800 dark:text-white">১. ফাইল নির্বাচন করুন</h2>
+
+    <div id="drop-zone"
+         class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg p-8 text-center
+                hover:border-indigo-400 dark:hover:border-indigo-600 transition cursor-pointer
+                bg-slate-50 dark:bg-slate-800/50">
+      <input type="file" id="file-input" accept=".xlsx,.csv" class="hidden">
+      <div id="drop-content">
+        <svg class="w-12 h-12 text-slate-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+        </svg>
+        <p class="text-sm font-medium text-slate-700 dark:text-slate-300">
+          Click to upload or drag & drop
+        </p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+          Excel (.xlsx) or CSV (.csv) — max 10MB
+        </p>
+      </div>
+      <div id="file-info" class="hidden">
+        <div class="flex items-center justify-center gap-3">
+          <svg class="w-10 h-10 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div class="text-left">
+            <p id="file-name" class="text-sm font-medium text-slate-800 dark:text-white"></p>
+            <p id="file-size" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          </div>
         </div>
+      </div>
     </div>
 
-    <!-- Instructions Card -->
-    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-5 mb-6">
-        <h3 class="text-sm font-semibold text-slate-800 dark:text-white mb-3 flex items-center gap-2">
-            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            File Format
-        </h3>
+    <p id="preview-error" class="text-sm text-rose-600 mt-3 hidden"></p>
 
-        <div class="space-y-2 text-sm text-slate-600 dark:text-slate-400">
-            <p>Your file <strong>must</strong> have a header row with at least:</p>
-            <ul class="list-disc list-inside ml-2 space-y-1">
-                <li><strong>Name</strong> — Customer's full name</li>
-                <li><strong>Phone</strong> — Phone number (must be unique)</li>
-                <li><strong>Address</strong> — (optional) Customer's address</li>
-            </ul>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">
-                ℹ️ Header row is auto-detected — column names can be "Name", "Customer Name", "নাম" etc.
-            </p>
-        </div>
+    <div class="flex justify-end mt-4">
+      <button type="button" id="preview-btn"
+              class="inline-flex items-center gap-2 px-5 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+        </svg>
+        <span id="preview-btn-text">Preview দেখুন</span>
+      </button>
+    </div>
+  </div>
 
-        <!-- Sample table -->
-        <div class="mt-4 overflow-x-auto">
-            <table class="w-full text-xs border border-slate-300 dark:border-slate-700">
-                <thead class="bg-slate-100 dark:bg-slate-800">
-                    <tr>
-                        <th class="px-3 py-2 text-left border border-slate-300 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300">Name</th>
-                        <th class="px-3 py-2 text-left border border-slate-300 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300">Phone</th>
-                        <th class="px-3 py-2 text-left border border-slate-300 dark:border-slate-700 font-semibold text-slate-700 dark:text-slate-300">Address</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white dark:bg-slate-900">
-                    <tr>
-                        <td class="px-3 py-2 border border-slate-300 dark:border-slate-700">Rahim Uddin</td>
-                        <td class="px-3 py-2 border border-slate-300 dark:border-slate-700">01712345678</td>
-                        <td class="px-3 py-2 border border-slate-300 dark:border-slate-700">Dhaka</td>
-                    </tr>
-                    <tr>
-                        <td class="px-3 py-2 border border-slate-300 dark:border-slate-700">Karim Mia</td>
-                        <td class="px-3 py-2 border border-slate-300 dark:border-slate-700">01812345678</td>
-                        <td class="px-3 py-2 border border-slate-300 dark:border-slate-700">Chittagong</td>
-                    </tr>
-                </tbody>
-            </table>
+  <!-- ══ PREVIEW SECTION ══ -->
+  <div id="preview-section" class="hidden">
+
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-6 mb-4">
+      <h2 class="text-base font-semibold mb-4 text-slate-800 dark:text-white">২. Preview রিপোর্ট</h2>
+
+      <div class="grid grid-cols-3 gap-3 mb-6">
+        <div class="bg-emerald-50 dark:bg-emerald-900/20 rounded p-3 text-center">
+          <div class="text-xs text-slate-600 dark:text-slate-400">যোগ হবে</div>
+          <div id="cnt-add" class="text-2xl font-bold text-emerald-700 dark:text-emerald-400">0</div>
         </div>
+        <div class="bg-amber-50 dark:bg-amber-900/20 rounded p-3 text-center">
+          <div class="text-xs text-slate-600 dark:text-slate-400">Duplicate skip</div>
+          <div id="cnt-dup" class="text-2xl font-bold text-amber-700 dark:text-amber-400">0</div>
+        </div>
+        <div class="bg-rose-50 dark:bg-rose-900/20 rounded p-3 text-center">
+          <div class="text-xs text-slate-600 dark:text-slate-400">Invalid skip</div>
+          <div id="cnt-invalid" class="text-2xl font-bold text-rose-700 dark:text-rose-400">0</div>
+        </div>
+      </div>
+
+      <!-- Will Add -->
+      <h3 class="font-semibold text-emerald-700 dark:text-emerald-400 mb-2">যোগ হবে (Will Add)</h3>
+      <div class="overflow-x-auto mb-6">
+        <table class="min-w-full text-sm border border-slate-200 dark:border-slate-700">
+          <thead class="bg-emerald-50 dark:bg-emerald-900/20">
+            <tr>
+              <th class="px-3 py-2 text-left border-b">Row</th>
+              <th class="px-3 py-2 text-left border-b">Name</th>
+              <th class="px-3 py-2 text-left border-b">Phone</th>
+              <th class="px-3 py-2 text-left border-b">Address</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-add"></tbody>
+        </table>
+      </div>
+
+      <!-- Duplicate -->
+      <h3 class="font-semibold text-amber-700 dark:text-amber-400 mb-2">Duplicate — Skip</h3>
+      <div class="overflow-x-auto mb-6">
+        <table class="min-w-full text-sm border border-slate-200 dark:border-slate-700">
+          <thead class="bg-amber-50 dark:bg-amber-900/20">
+            <tr>
+              <th class="px-3 py-2 text-left border-b">Row</th>
+              <th class="px-3 py-2 text-left border-b">Name</th>
+              <th class="px-3 py-2 text-left border-b">Phone</th>
+              <th class="px-3 py-2 text-left border-b">Reason</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-dup"></tbody>
+        </table>
+      </div>
+
+      <!-- Invalid -->
+      <h3 class="font-semibold text-rose-700 dark:text-rose-400 mb-2">Invalid — Skip</h3>
+      <div class="overflow-x-auto mb-4">
+        <table class="min-w-full text-sm border border-slate-200 dark:border-slate-700">
+          <thead class="bg-rose-50 dark:bg-rose-900/20">
+            <tr>
+              <th class="px-3 py-2 text-left border-b">Row</th>
+              <th class="px-3 py-2 text-left border-b">Name</th>
+              <th class="px-3 py-2 text-left border-b">Phone</th>
+              <th class="px-3 py-2 text-left border-b">Reason</th>
+            </tr>
+          </thead>
+          <tbody id="tbl-invalid"></tbody>
+        </table>
+      </div>
     </div>
 
-    <!-- Upload Card -->
-    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-6">
-
-        <form id="import-form" enctype="multipart/form-data">
-
-            <!-- Drop zone -->
-            <div id="drop-zone"
-                class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg p-8 text-center
-                       hover:border-indigo-400 dark:hover:border-indigo-600 transition cursor-pointer
-                       bg-slate-50 dark:bg-slate-800/50">
-                <input type="file" id="file-input" accept=".xlsx,.csv" class="hidden">
-                <div id="drop-content">
-                    <svg class="w-12 h-12 text-slate-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                    </svg>
-                    <p class="text-sm font-medium text-slate-700 dark:text-slate-300">
-                        Click to upload or drag & drop
-                    </p>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Excel (.xlsx) or CSV (.csv) — max 10MB
-                    </p>
-                </div>
-                <div id="file-info" class="hidden">
-                    <div class="flex items-center justify-center gap-3">
-                        <svg class="w-10 h-10 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <div class="text-left">
-                            <p id="file-name" class="text-sm font-medium text-slate-800 dark:text-white"></p>
-                            <p id="file-size" class="text-xs text-slate-500 dark:text-slate-400"></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Error -->
-            <p id="import-error" class="text-sm text-rose-600 mt-3 hidden"></p>
-
-            <!-- Results -->
-            <div id="import-results" class="hidden mt-4 p-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
-                <div class="grid grid-cols-3 gap-3 mb-3">
-                    <div class="text-center">
-                        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Added</p>
-                        <p id="res-added" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">0</p>
-                    </div>
-                    <div class="text-center">
-                        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Duplicates</p>
-                        <p id="res-dupes" class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">0</p>
-                    </div>
-                    <div class="text-center">
-                        <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Invalid</p>
-                        <p id="res-invalid" class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">0</p>
-                    </div>
-                </div>
-                <div id="res-errors-wrap" class="hidden">
-                    <p class="text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Errors:</p>
-                    <ul id="res-errors" class="text-xs text-rose-600 dark:text-rose-400 space-y-0.5 max-h-32 overflow-y-auto"></ul>
-                </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 sm:gap-3 mt-6">
-                <a href="{% url 'due:customer_list' %}"
-                   class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition text-center
-                          dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700">
-                    Cancel
-                </a>
-                <button type="submit" id="import-btn" disabled
-                    class="inline-flex items-center justify-center gap-2 px-5 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition
-                           disabled:opacity-50 disabled:cursor-not-allowed">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                    </svg>
-                    <span id="import-btn-text">Import Customers</span>
-                </button>
-            </div>
-        </form>
+    <!-- Confirm -->
+    <div class="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-300 dark:border-yellow-700 rounded-lg p-6">
+      <h2 class="text-base font-semibold mb-2 text-yellow-800 dark:text-yellow-300">৩. নিশ্চিত করুন</h2>
+      <p class="text-sm text-yellow-700 dark:text-yellow-400 mb-4">
+        উপরের Preview রিপোর্ট দেখুন। Confirm করলে প্রকৃতপক্ষে ডেটাবেসে কাস্টমার যোগ হবে।
+      </p>
+      <button id="confirm-btn"
+              class="px-5 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition disabled:opacity-50">
+        হ্যাঁ, Import করুন
+      </button>
+      <span id="confirm-status" class="ml-3 text-sm"></span>
     </div>
+  </div>
+
+  <!-- ══ FINAL RESULT ══ -->
+  <div id="final-section" class="hidden bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-300 dark:border-emerald-700 rounded-lg p-6 mt-4">
+    <h2 class="text-lg font-semibold text-emerald-800 dark:text-emerald-300 mb-2">Import সম্পন্ন</h2>
+    <div id="final-details" class="text-sm text-emerald-900 dark:text-emerald-200"></div>
+  </div>
+
 </div>
 
 <div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
@@ -173,11 +206,7 @@
         t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
         t.textContent = message;
         document.getElementById('toast-container').appendChild(t);
-        setTimeout(() => {
-            t.style.opacity = '0';
-            t.style.transform = 'translateX(100%)';
-            setTimeout(() => t.remove(), 300);
-        }, 3000);
+        setTimeout(() => t.remove(), 3000);
     }
 
     function getCsrfToken() {
@@ -185,79 +214,65 @@
         return m ? m[1] : '';
     }
 
-    // ============ FILE UPLOAD ============
+    // ── File upload UI ─────────────────────────────────────
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('file-input');
     const dropContent = document.getElementById('drop-content');
     const fileInfo = document.getElementById('file-info');
     const fileNameEl = document.getElementById('file-name');
     const fileSizeEl = document.getElementById('file-size');
-    const importBtn = document.getElementById('import-btn');
-    const importBtnText = document.getElementById('import-btn-text');
-    const importError = document.getElementById('import-error');
-    const importResults = document.getElementById('import-results');
-    const form = document.getElementById('import-form');
+    const previewBtn = document.getElementById('preview-btn');
+    const previewBtnText = document.getElementById('preview-btn-text');
+    const previewError = document.getElementById('preview-error');
+    const previewSection = document.getElementById('preview-section');
 
     let selectedFile = null;
+    let storedFile = null;
 
-    // Click on drop zone → open file picker
     dropZone.addEventListener('click', function (e) {
         if (e.target === fileInput) return;
         fileInput.click();
     });
 
-    // Drag & drop
     dropZone.addEventListener('dragover', function (e) {
         e.preventDefault();
-        dropZone.classList.add('border-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-900/20');
+        dropZone.classList.add('border-indigo-500', 'bg-indigo-50');
     });
-
     dropZone.addEventListener('dragleave', function (e) {
         e.preventDefault();
-        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-900/20');
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
     });
-
     dropZone.addEventListener('drop', function (e) {
         e.preventDefault();
-        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50', 'dark:bg-indigo-900/20');
-        if (e.dataTransfer.files.length > 0) {
-            handleFile(e.dataTransfer.files[0]);
-        }
+        dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
+        if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
     });
-
-    // File picker
     fileInput.addEventListener('change', function () {
-        if (fileInput.files.length > 0) {
-            handleFile(fileInput.files[0]);
-        }
+        if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
     });
 
     function handleFile(file) {
-        // Validate extension
         const name = file.name.toLowerCase();
         if (!name.endsWith('.xlsx') && !name.endsWith('.csv')) {
-            importError.textContent = 'Only .xlsx or .csv files are allowed.';
-            importError.classList.remove('hidden');
+            previewError.textContent = 'Only .xlsx or .csv allowed.';
+            previewError.classList.remove('hidden');
             return;
         }
-
-        // Validate size (10MB)
         if (file.size > 10 * 1024 * 1024) {
-            importError.textContent = 'File is too large (max 10MB).';
-            importError.classList.remove('hidden');
+            previewError.textContent = 'File too large (max 10MB).';
+            previewError.classList.remove('hidden');
             return;
         }
-
         selectedFile = file;
-        importError.classList.add('hidden');
-        importResults.classList.add('hidden');
+        previewError.classList.add('hidden');
+        previewSection.classList.add('hidden');
 
-        // Show file info
         fileNameEl.textContent = file.name;
         fileSizeEl.textContent = formatSize(file.size);
         dropContent.classList.add('hidden');
         fileInfo.classList.remove('hidden');
-        importBtn.disabled = false;
+        previewBtn.disabled = false;
+        previewBtnText.textContent = 'Preview দেখুন';
     }
 
     function formatSize(bytes) {
@@ -266,74 +281,150 @@
         return (bytes / 1024 / 1024).toFixed(1) + ' MB';
     }
 
-    // ============ SUBMIT ============
-    form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        if (!selectedFile) {
-            importError.textContent = 'Please select a file first.';
-            importError.classList.remove('hidden');
-            return;
-        }
-
-        importError.classList.add('hidden');
-        importBtn.disabled = true;
-        importBtnText.textContent = 'Importing...';
+    // ── Preview ────────────────────────────────────────────
+    previewBtn.addEventListener('click', async function () {
+        if (!selectedFile) return;
+        previewError.classList.add('hidden');
+        previewBtn.disabled = true;
+        previewBtnText.textContent = 'Preview তৈরি হচ্ছে...';
 
         try {
-            const formData = new FormData();
-            formData.append('file', selectedFile);
+            const fd = new FormData();
+            fd.append('file', selectedFile);
 
-            const res = await fetch('/due/customers/import/process/', {
+            const res = await fetch('/due/customers/import/preview/', {
                 method: 'POST',
-                headers: {
-                    'X-CSRFToken': getCsrfToken(),
-                    'X-Requested-With': 'XMLHttpRequest',
-                },
-                body: formData,
+                headers: { 'X-CSRFToken': getCsrfToken() },
+                body: fd,
             });
             const data = await res.json();
 
-            if (data.success) {
-                showToast(data.message, 'success');
-                // Show results
-                document.getElementById('res-added').textContent = data.added || 0;
-                document.getElementById('res-dupes').textContent = data.skipped_duplicates || 0;
-                document.getElementById('res-invalid').textContent = data.skipped_invalid || 0;
-
-                const errorsWrap = document.getElementById('res-errors-wrap');
-                const errorsList = document.getElementById('res-errors');
-                if (data.errors && data.errors.length > 0) {
-                    errorsList.innerHTML = '';
-                    data.errors.forEach(function (err) {
-                        const li = document.createElement('li');
-                        li.textContent = '• ' + err;
-                        errorsList.appendChild(li);
-                    });
-                    errorsWrap.classList.remove('hidden');
-                } else {
-                    errorsWrap.classList.add('hidden');
-                }
-
-                importResults.classList.remove('hidden');
-
-                // Reset button
-                importBtn.disabled = false;
-                importBtnText.textContent = 'Import Another File';
-                selectedFile = null;
-                fileInput.value = '';
-                dropContent.classList.remove('hidden');
-                fileInfo.classList.add('hidden');
-            } else {
-                importError.textContent = data.error || 'Import failed.';
-                importError.classList.remove('hidden');
-                importBtn.disabled = false;
-                importBtnText.textContent = 'Import Customers';
+            if (!data.success) {
+                previewError.textContent = data.error || 'Preview ব্যর্থ';
+                previewError.classList.remove('hidden');
+                previewBtn.disabled = false;
+                previewBtnText.textContent = 'Preview দেখুন';
+                return;
             }
+
+            storedFile = data.stored_file;
+            renderPreview(data);
+            previewSection.classList.remove('hidden');
+            previewBtnText.textContent = '✅ Preview তৈরি হয়েছে';
         } catch (err) {
-            importError.textContent = 'Something went wrong. Please try again.';
-            importError.classList.remove('hidden');
-            importBtn.disabled = false;
-            importBtnText.textContent = 'Import Customers';
+            previewError.textContent = 'Error: ' + err.message;
+            previewError.classList.remove('hidden');
+            previewBtn.disabled = false;
+            previewBtnText.textContent = 'Preview দেখুন';
+        }
+    });
+
+    function renderPreview(d) {
+        const willAdd = d.will_add || [];
+        const willDup = d.will_skip_duplicate || [];
+        const willInv = d.will_skip_invalid || [];
+
+        document.getElementById('cnt-add').textContent = willAdd.length;
+        document.getElementById('cnt-dup').textContent = willDup.length;
+        document.getElementById('cnt-invalid').textContent = willInv.length;
+
+        // Add table
+        const addT = document.getElementById('tbl-add');
+        addT.innerHTML = '';
+        if (willAdd.length === 0) {
+            addT.innerHTML = '<tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">কিছুই যোগ হবে না</td></tr>';
+        } else {
+            willAdd.forEach(r => {
+                addT.innerHTML += `
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td class="px-3 py-2 border-b text-xs">${r.row}</td>
+                    <td class="px-3 py-2 border-b">${r.name || ''}</td>
+                    <td class="px-3 py-2 border-b font-mono text-xs">${r.phone || ''}</td>
+                    <td class="px-3 py-2 border-b text-xs">${r.address || '—'}</td>
+                  </tr>`;
+            });
+        }
+
+        // Duplicate table
+        const dupT = document.getElementById('tbl-dup');
+        dupT.innerHTML = '';
+        if (willDup.length === 0) {
+            dupT.innerHTML = '<tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">কোনো duplicate নেই</td></tr>';
+        } else {
+            willDup.forEach(r => {
+                dupT.innerHTML += `
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td class="px-3 py-2 border-b text-xs">${r.row || ''}</td>
+                    <td class="px-3 py-2 border-b">${r.name || '—'}</td>
+                    <td class="px-3 py-2 border-b font-mono text-xs">${r.phone || '—'}</td>
+                    <td class="px-3 py-2 border-b text-xs">${r.reason || ''}</td>
+                  </tr>`;
+            });
+        }
+
+        // Invalid table
+        const invT = document.getElementById('tbl-invalid');
+        invT.innerHTML = '';
+        if (willInv.length === 0) {
+            invT.innerHTML = '<tr><td colspan="4" class="px-3 py-2 text-center text-slate-400">কোনো invalid নেই</td></tr>';
+        } else {
+            willInv.forEach(r => {
+                invT.innerHTML += `
+                  <tr class="hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td class="px-3 py-2 border-b text-xs">${r.row || ''}</td>
+                    <td class="px-3 py-2 border-b">${r.name || '—'}</td>
+                    <td class="px-3 py-2 border-b font-mono text-xs">${r.phone || '—'}</td>
+                    <td class="px-3 py-2 border-b text-xs">${r.reason || ''}</td>
+                  </tr>`;
+            });
+        }
+    }
+
+    // ── Confirm ────────────────────────────────────────────
+    document.getElementById('confirm-btn').addEventListener('click', async function () {
+        if (!storedFile) {
+            alert('আগে Preview চালান।');
+            return;
+        }
+        if (!confirm('নিশ্চিত? ডেটাবেসে কাস্টমার যোগ হবে।')) return;
+
+        const btn = this;
+        const status = document.getElementById('confirm-status');
+        btn.disabled = true;
+        status.textContent = '⏳ Import হচ্ছে...';
+
+        try {
+            const fd = new FormData();
+            fd.append('stored_file', storedFile);
+
+            const res = await fetch('/due/customers/import/confirm/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCsrfToken() },
+                body: fd,
+            });
+            const data = await res.json();
+
+            if (!data.success) {
+                status.textContent = '❌ ' + (data.error || 'Import ব্যর্থ');
+                status.className = 'ml-3 text-sm text-rose-600';
+                btn.disabled = false;
+                return;
+            }
+
+            status.textContent = '✅ Import সম্পন্ন';
+            status.className = 'ml-3 text-sm text-emerald-600';
+
+            document.getElementById('final-details').innerHTML = `
+              <div>যোগ হয়েছে: <b>${data.added || 0}</b></div>
+              <div>Duplicate skip: <b>${data.skipped_duplicates || 0}</b></div>
+              <div>Invalid skip: <b>${data.skipped_invalid || 0}</b></div>
+            `;
+            document.getElementById('final-section').classList.remove('hidden');
+            previewSection.classList.add('hidden');
+        } catch (err) {
+            status.textContent = '❌ ' + err.message;
+            status.className = 'ml-3 text-sm text-rose-600';
+            btn.disabled = false;
         }
     });
 })();
