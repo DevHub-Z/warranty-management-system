@@ -26,7 +26,7 @@
         </button>
     </div>
 
-    <!-- Scrollable Navigation (contains everything including admin info at the bottom) -->
+    <!-- Scrollable Navigation -->
     <nav class="flex-1 py-4 px-3 overflow-y-auto" style="scrollbar-width: none;">
         <style>
             #sidebar nav::-webkit-scrollbar { display: none; }
@@ -375,18 +375,11 @@
             <span>Ledger</span>
         </a>
 
-        <a href="{% url 'due:firebase_import_page' %}"
-        class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50
-                dark:text-slate-200 dark:hover:bg-slate-700">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-            </svg>
-            Firebase Import
-        </a>
+        
         <!-- ═══════════════ END DUE SECTION ═══════════════ -->
 
-        <!-- ═══════════════ OPERATIONAL MANAGEMENT SECTION ═══════════════ -->
+        <!-- ═══════════════ OPERATIONAL MANAGEMENT — ★ ADMIN ONLY ★ ═══════════════ -->
+        {% if user.is_superuser %}
         <div class="pt-3 pb-1 px-3">
             <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Operational Management</p>
         </div>
@@ -402,7 +395,7 @@
             <span>Expenses</span>
         </a>
 
-        <!-- ============ Operational (collapsible placeholder) ============ -->
+        <!-- ============ Operational (collapsible) ============ -->
         <div>
             <button type="button" data-submenu-toggle="operational-submenu"
                 class="submenu-toggle w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
@@ -422,7 +415,7 @@
             <div id="operational-submenu"
                 class="submenu mt-1 ml-4 pl-3 border-l border-slate-200 dark:border-slate-700 space-y-1 hidden">
 
-                <a href=""
+                <a href="{% url 'operations:attendance_list' %}"
                     class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
                            text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -431,7 +424,7 @@
                     Attendance Entry
                 </a>
 
-                <a href=""
+                <a href="{% url 'operations:salary_list'%}"
                     class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
                            text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -441,7 +434,7 @@
                     Salary List
                 </a>
 
-                <a href="#"
+                <a href="{% url 'operations:reports_home' %}"
                     class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm
                            text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -452,28 +445,7 @@
                 </a>
             </div>
         </div>
-
-        <!-- Upcoming -->
-        <a href="#"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
-                  text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-            <span>Upcoming</span>
-        </a>
-
-        <!-- Daily Report -->
-        <a href="#"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
-                  text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-            <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <span>Daily Report</span>
-        </a>
+        {% endif %}
         <!-- ═══════════════ END OPERATIONAL SECTION ═══════════════ -->
 
         <!-- SYSTEM label -->
@@ -517,6 +489,16 @@
             </svg>
             <span>User Management</span>
         </a>
+
+        <a href="{% url 'due:firebase_import_page' %}"
+        class="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50
+                dark:text-slate-200 dark:hover:bg-slate-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+            Firebase Import
+        </a>
         {% endif %}
 
         <!-- Profile — all users -->
@@ -535,7 +517,7 @@
             <span>Profile</span>
         </a>
 
-        <!-- ✅ Admin info — inside nav, scrollable (NOT fixed) -->
+        <!-- Admin info -->
         <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
             <div class="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                 <div class="w-9 h-9 bg-orange-500 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
@@ -561,7 +543,6 @@
 
     var STORAGE_KEY = 'sidebar_open_submenus';
 
-    // Load saved state
     function getOpenMenus() {
         try {
             return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
@@ -576,7 +557,6 @@
         } catch (e) { /* ignore */ }
     }
 
-    // Toggle submenu and save state
     window.toggleSubmenu = function (submenuId, btn) {
         var submenu = document.getElementById(submenuId);
         if (!submenu) return;
@@ -591,37 +571,30 @@
         var chevron = btn.querySelector('.submenu-chevron');
         if (chevron) chevron.classList.toggle('rotate-180');
 
-        // Save state
         var openMenus = getOpenMenus();
         if (isHidden) {
-            // just opened
             if (openMenus.indexOf(submenuId) === -1) openMenus.push(submenuId);
         } else {
-            // just closed
             openMenus = openMenus.filter(function (id) { return id !== submenuId; });
         }
         saveOpenMenus(openMenus);
     };
 
-    // ============ Restore open submenus on page load ============
     function restoreSubmenus() {
         var openMenus = getOpenMenus();
         openMenus.forEach(function (id) {
             var submenu = document.getElementById(id);
             if (!submenu) return;
 
-            // submenu-এর আগের button খুঁজে বের করি
             var btn = document.querySelector('[data-submenu-toggle="' + id + '"]');
             if (!btn) return;
 
-            // Active page-এর submenu হলে forcefully open থাকবে
             var hasActive = submenu.querySelector('.bg-orange-50, .bg-orange-100, .text-orange-600, .text-orange-700');
             if (hasActive) {
                 submenu.classList.remove('hidden');
                 var chevron = btn.querySelector('.submenu-chevron');
                 if (chevron) chevron.classList.add('rotate-180');
             } else if (openMenus.indexOf(id) !== -1) {
-                // User manually opened — remember
                 submenu.classList.remove('hidden');
                 var chevron2 = btn.querySelector('.submenu-chevron');
                 if (chevron2) chevron2.classList.add('rotate-180');
@@ -629,7 +602,6 @@
         });
     }
 
-    // Force-open the submenu containing the current active page
     function forceActiveSubmenuOpen() {
         var allSubmenus = document.querySelectorAll('.submenu');
         allSubmenus.forEach(function (sub) {
@@ -641,7 +613,6 @@
                     var chevron = btn.querySelector('.submenu-chevron');
                     if (chevron) chevron.classList.add('rotate-180');
                 }
-                // Ensure it's saved as open
                 var openMenus = getOpenMenus();
                 if (openMenus.indexOf(sub.id) === -1) {
                     openMenus.push(sub.id);
@@ -651,7 +622,6 @@
         });
     }
 
-    // Run on load
     restoreSubmenus();
     forceActiveSubmenuOpen();
 

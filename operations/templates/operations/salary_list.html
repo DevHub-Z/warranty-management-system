@@ -1,0 +1,577 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="p-4 md:p-6">
+
+    <!-- ═══════════════ HEADER ═══════════════ -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Salary</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Partial payment, overpayment & monthly report</p>
+        </div>
+        <button type="button" id="open-staff-modal"
+            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            Add Staff
+        </button>
+    </div>
+
+    <!-- ═══════════════ STAT CARDS ═══════════════ -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Total Staff</p>
+                    <p class="text-2xl font-bold text-slate-800 dark:text-white mt-1">{{ staff_list|length }}</p>
+                </div>
+                <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Due Salary</p>
+                    <p class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">৳{{ total_due_all|floatformat:2 }}</p>
+                </div>
+                <div class="w-10 h-10 bg-rose-100 dark:bg-rose-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">Total Overpaid</p>
+                    <p class="text-2xl font-bold text-amber-600 dark:text-amber-400 mt-1">৳{{ total_over_all|floatformat:2 }}</p>
+                </div>
+                <div class="w-10 h-10 bg-amber-100 dark:bg-amber-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 p-4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 uppercase font-medium">{{ month_name }} Paid</p>
+                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">৳{{ month_paid_total|floatformat:2 }}</p>
+                </div>
+                <div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                    <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ STAFF LIST TABLE ═══════════════ -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 mb-6 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50">
+            <h3 class="text-sm font-semibold text-slate-800 dark:text-white flex items-center gap-2">
+                <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                Staff List
+            </h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Name</th>
+                        <th class="text-left px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Designation</th>
+                        <th class="text-center px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 w-16">Salary</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Paid (All)</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Due</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300">Over</th>
+                        <th class="text-right px-4 py-3 font-semibold text-slate-700 dark:text-slate-300 w-44">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for row in staff_rows %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+                        data-staff-id="{{ row.staff.id }}"
+                        data-staff-name="{{ row.staff.name }}"
+                        data-staff-salary="{{ row.staff.salary }}">
+                        <td class="px-4 py-3">
+                            <div class="flex items-center gap-2">
+                                <div class="w-8 h-8 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                                    {{ row.staff.name|slice:":1"|upper }}
+                                </div>
+                                <span class="font-semibold text-slate-800 dark:text-white">{{ row.staff.name }}</span>
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600 dark:text-slate-400">{{ row.staff.designation|default:"—" }}</td>
+                        <td class="px-4 py-3 text-center">
+                            <button type="button" class="view-salary-btn text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition"
+                                    data-staff-id="{{ row.staff.id }}"
+                                    data-staff-name="{{ row.staff.name }}"
+                                    data-salary="{{ row.staff.salary }}"
+                                    title="View salary">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                            </button>
+                        </td>
+                        <td class="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">৳{{ row.paid_total|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right font-semibold {% if row.due > 0 %}text-rose-600 dark:text-rose-400{% else %}text-slate-400{% endif %}">৳{{ row.due|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right font-semibold {% if row.over > 0 %}text-amber-600 dark:text-amber-400{% else %}text-slate-400{% endif %}">৳{{ row.over|floatformat:2 }}</td>
+                        <td class="px-4 py-3 text-right">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button type="button" class="open-pay-modal p-1.5 rounded-lg bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:hover:bg-emerald-900/50 transition" title="Pay Salary">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                </button>
+                                <button type="button" class="edit-staff-btn p-1.5 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50 transition" title="Edit Staff"
+                                    data-staff-id="{{ row.staff.id }}"
+                                    data-name="{{ row.staff.name }}"
+                                    data-designation="{{ row.staff.designation|default:'' }}"
+                                    data-phone="{{ row.staff.phone|default:'' }}"
+                                    data-salary="{{ row.staff.salary }}">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                    </svg>
+                                </button>
+                                <button type="button" class="delete-staff-btn p-1.5 rounded-lg bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50 transition" title="Delete Staff"
+                                    data-staff-id="{{ row.staff.id }}"
+                                    data-staff-name="{{ row.staff.name }}">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="px-4 py-12 text-center text-slate-400">কোনো staff নেই।</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ═══════════════ MONTHLY REPORT + TRANSACTIONS ═══════════════ -->
+    <div class="bg-white dark:bg-slate-900 rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <h3 class="text-sm font-semibold text-slate-800 dark:text-white flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                {{ month_name }} {{ year }} — Salary Report
+            </h3>
+
+            <form method="get" class="flex flex-wrap items-center gap-2">
+                <select name="staff" onchange="this.form.submit()"
+                    class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                    <option value="">All Staff</option>
+                    {% for s in staff_list %}
+                        <option value="{{ s.id }}" {% if staff_filter == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+                <select name="month" onchange="this.form.submit()"
+                    class="px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white font-semibold text-indigo-600 dark:text-indigo-400">
+                    {% for m, mname in month_choices %}
+                        <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ mname }}</option>
+                    {% endfor %}
+                </select>
+                <input type="number" name="year" value="{{ year }}" min="2000" max="2100"
+                    onchange="this.form.submit()"
+                    class="w-24 px-3 py-1.5 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+            </form>
+        </div>
+
+        <!-- REPORT SUMMARY TABLE (staff-wise) -->
+        <div class="overflow-x-auto border-b border-slate-200 dark:border-slate-700">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800">
+                    <tr>
+                        <th class="text-left px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Staff</th>
+                        <th class="text-center px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Salary</th>
+                        <th class="text-right px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Paid (this month)</th>
+                        <th class="text-right px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Due</th>
+                        <th class="text-right px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Over</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for r in report_rows %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <td class="px-4 py-2.5 font-semibold text-slate-800 dark:text-white">{{ r.staff.name }}</td>
+                        <td class="px-4 py-2.5 text-center">
+                            <button type="button" class="view-salary-btn text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+                                    data-staff-name="{{ r.staff.name }}"
+                                    data-salary="{{ r.salary }}" title="View">
+                                <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                            </button>
+                        </td>
+                        <td class="px-4 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">৳{{ r.paid|floatformat:2 }}</td>
+                        <td class="px-4 py-2.5 text-right font-semibold {% if r.due > 0 %}text-rose-600 dark:text-rose-400{% else %}text-slate-400{% endif %}">৳{{ r.due|floatformat:2 }}</td>
+                        <td class="px-4 py-2.5 text-right font-semibold {% if r.over > 0 %}text-amber-600 dark:text-amber-400{% else %}text-slate-400{% endif %}">৳{{ r.over|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="px-4 py-6 text-center text-slate-400">কোনো ডাটা নেই।</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TRANSACTION LIST -->
+        <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/30 border-b border-slate-200 dark:border-slate-700">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Payment Transactions</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                    <tr>
+                        <th class="text-left px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-300">Staff</th>
+                        <th class="text-right px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-300">Amount</th>
+                        <th class="text-left px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-300">Note</th>
+                        <th class="text-left px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-300">Paid At</th>
+                        <th class="text-right px-4 py-2.5 font-semibold text-slate-700 dark:text-slate-300 w-16"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    {% for p in payments %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
+                        <td class="px-4 py-2.5 font-semibold text-slate-800 dark:text-white">{{ p.staff.name }}</td>
+                        <td class="px-4 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">৳{{ p.amount|floatformat:2 }}</td>
+                        <td class="px-4 py-2.5 text-slate-600 dark:text-slate-400">{{ p.note|default:"—" }}</td>
+                        <td class="px-4 py-2.5 text-slate-500 dark:text-slate-400 text-xs">{% if p.paid_at %}{{ p.paid_at|date:"d M Y, H:i" }}{% else %}—{% endif %}</td>
+                        <td class="px-4 py-2.5 text-right">
+                            <button type="button" class="delete-payment-btn p-1 rounded bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-900/30 dark:text-rose-300 transition"
+                                    data-payment-id="{{ p.id }}" title="Delete payment">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">এই মাসে কোনো ট্রানজেকশন নেই।</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══════════════ ADD STAFF MODAL ═══════════════ -->
+<div id="staff-modal" class="fixed inset-0 z-[9998] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+    <div class="relative flex items-center justify-center min-h-full p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl w-full max-w-md border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Add Staff</h3>
+                <button type="button" class="modal-close text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+            </div>
+            <form id="staff-form" class="p-5 space-y-3">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Name *</label>
+                    <input type="text" name="name" required class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Designation</label>
+                    <input type="text" name="designation" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Phone</label>
+                    <input type="text" name="phone" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Salary *</label>
+                    <input type="number" name="salary" step="0.01" min="0" required class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition">Add Staff</button>
+                    <button type="button" class="modal-close flex-1 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ EDIT STAFF MODAL ═══════════════ -->
+<div id="edit-staff-modal" class="fixed inset-0 z-[9998] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+    <div class="relative flex items-center justify-center min-h-full p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl w-full max-w-md border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Edit Staff</h3>
+                <button type="button" class="modal-close text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+            </div>
+            <form id="edit-staff-form" class="p-5 space-y-3">
+                <input type="hidden" name="staff_id" id="edit-staff-id">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Name *</label>
+                    <input type="text" name="name" id="edit-name" required class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Designation</label>
+                    <input type="text" name="designation" id="edit-designation" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Phone</label>
+                    <input type="text" name="phone" id="edit-phone" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Salary *</label>
+                    <input type="number" name="salary" id="edit-salary" step="0.01" min="0" required class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition">Update</button>
+                    <button type="button" class="modal-close flex-1 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ PAY SALARY MODAL ═══════════════ -->
+<div id="pay-modal" class="fixed inset-0 z-[9998] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+    <div class="relative flex items-center justify-center min-h-full p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl w-full max-w-md border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Pay Salary — <span id="pay-staff-name" class="text-indigo-600 dark:text-indigo-400"></span></h3>
+                <button type="button" class="modal-close text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+            </div>
+            <form id="pay-form" class="p-5 space-y-3">
+                <input type="hidden" name="staff_id" id="pay-staff-id">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Month</label>
+                        <select name="month" id="pay-month" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                            {% for m, mname in month_choices %}
+                                <option value="{{ m }}" {% if m == month %}selected{% endif %}>{{ mname }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Year</label>
+                        <input type="number" name="year" id="pay-year" value="{{ year }}" min="2000" max="2100" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Amount * <span class="text-xs text-slate-400">(partial payment allowed)</span></label>
+                    <input type="number" name="amount" id="pay-amount" step="0.01" min="0.01" required class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Note</label>
+                    <textarea name="note" rows="2" class="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:bg-slate-800 dark:text-white"></textarea>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">Pay</button>
+                    <button type="button" class="modal-close flex-1 px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ VIEW SALARY MODAL ═══════════════ -->
+<div id="view-salary-modal" class="fixed inset-0 z-[9998] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+    <div class="relative flex items-center justify-center min-h-full p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl w-full max-w-sm border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-center px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+                <h3 class="text-lg font-semibold text-slate-800 dark:text-white">Salary Details</h3>
+                <button type="button" class="modal-close text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+            </div>
+            <div class="p-5 text-center">
+                <div class="w-16 h-16 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center mx-auto mb-3">
+                    <svg class="w-8 h-8 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <p id="view-salary-staff" class="text-sm text-slate-500 dark:text-slate-400 mb-1"></p>
+                <p id="view-salary-amount" class="text-3xl font-bold text-slate-800 dark:text-white"></p>
+                <p class="text-xs text-slate-400 mt-2">Monthly Salary</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════ DELETE STAFF MODAL ═══════════════ -->
+<div id="delete-staff-modal" class="fixed inset-0 z-[9998] hidden">
+    <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+    <div class="relative flex items-center justify-center min-h-full p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl w-full max-w-sm p-6 text-center border border-slate-200 dark:border-slate-700">
+            <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg class="w-7 h-7 text-rose-600 dark:text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-semibold text-slate-800 dark:text-white mb-2">Delete Staff?</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+                Are you sure you want to delete <strong id="delete-staff-name">—</strong>?<br>
+                <span class="text-xs text-rose-600 dark:text-rose-400">All salary records will also be deleted.</span>
+            </p>
+            <input type="hidden" id="delete-staff-id">
+            <div class="flex items-center justify-center gap-3">
+                <button type="button" class="modal-close px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">Cancel</button>
+                <button type="button" id="confirm-delete-staff" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">Yes, Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2 px-2 max-w-[calc(100vw-1rem)]"></div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    function getCookie(name) {
+        const match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+        return match ? decodeURIComponent(match[2]) : null;
+    }
+    const CSRF = getCookie('csrftoken') || document.querySelector('input[name="csrfmiddlewaretoken"]')?.value;
+
+    function showToast(message, type) {
+        type = type || 'success';
+        const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white', info: 'bg-indigo-600 text-white' };
+        const t = document.createElement('div');
+        t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
+        t.textContent = message;
+        document.getElementById('toast-container').appendChild(t);
+        setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(100%)'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.body.style.overflow = 'hidden'; }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.body.style.overflow = ''; }
+    document.querySelectorAll('.modal-close').forEach(btn => btn.addEventListener('click', () => {
+        const m = btn.closest('.fixed'); if (m) closeModal(m.id);
+    }));
+    document.querySelectorAll('.fixed.inset-0').forEach(modal => modal.addEventListener('click', e => {
+        if (e.target === modal) closeModal(modal.id);
+    }));
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') ['staff-modal', 'edit-staff-modal', 'pay-modal', 'view-salary-modal', 'delete-staff-modal'].forEach(id => {
+            const m = document.getElementById(id); if (m && !m.classList.contains('hidden')) closeModal(id);
+        });
+    });
+
+    async function postForm(fd) {
+        if (CSRF) fd.append('csrfmiddlewaretoken', CSRF);
+        const res = await fetch(window.location.pathname + window.location.search, {
+            method: 'POST', headers: { 'X-CSRFToken': CSRF || '', 'X-Requested-With': 'XMLHttpRequest' },
+            body: fd, credentials: 'same-origin',
+        });
+        return res.json();
+    }
+
+    // ADD STAFF
+    document.getElementById('open-staff-modal').addEventListener('click', () => {
+        document.getElementById('staff-form').reset(); openModal('staff-modal');
+    });
+    document.getElementById('staff-form').addEventListener('submit', async e => {
+        e.preventDefault(); const form = e.target;
+        const btn = form.querySelector('button[type="submit"]'); const orig = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Adding...';
+        try {
+            const fd = new FormData(form); fd.append('action', 'add_staff');
+            const data = await postForm(fd);
+            if (data.ok) { showToast('Staff added: ' + data.staff.name, 'success'); closeModal('staff-modal'); setTimeout(() => window.location.reload(), 600); }
+            else { showToast('Error: ' + (data.error || 'Unknown'), 'error'); btn.disabled = false; btn.textContent = orig; }
+        } catch { showToast('Network error', 'error'); btn.disabled = false; btn.textContent = orig; }
+    });
+
+    // EDIT STAFF
+    document.querySelectorAll('.edit-staff-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById('edit-staff-id').value = btn.dataset.staffId;
+        document.getElementById('edit-name').value = btn.dataset.name;
+        document.getElementById('edit-designation').value = btn.dataset.designation;
+        document.getElementById('edit-phone').value = btn.dataset.phone;
+        document.getElementById('edit-salary').value = btn.dataset.salary;
+        openModal('edit-staff-modal');
+    }));
+    document.getElementById('edit-staff-form').addEventListener('submit', async e => {
+        e.preventDefault(); const form = e.target;
+        const btn = form.querySelector('button[type="submit"]'); const orig = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Updating...';
+        try {
+            const fd = new FormData(form); fd.append('action', 'edit_staff');
+            const data = await postForm(fd);
+            if (data.ok) { showToast('Staff updated', 'success'); closeModal('edit-staff-modal'); setTimeout(() => window.location.reload(), 600); }
+            else { showToast('Error: ' + (data.error || 'Unknown'), 'error'); btn.disabled = false; btn.textContent = orig; }
+        } catch { showToast('Network error', 'error'); btn.disabled = false; btn.textContent = orig; }
+    });
+
+    // DELETE STAFF
+    document.querySelectorAll('.delete-staff-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById('delete-staff-id').value = btn.dataset.staffId;
+        document.getElementById('delete-staff-name').textContent = btn.dataset.staffName;
+        openModal('delete-staff-modal');
+    }));
+    document.getElementById('confirm-delete-staff').addEventListener('click', async function () {
+        const btn = this; btn.disabled = true; btn.textContent = 'Deleting...';
+        try {
+            const fd = new FormData(); fd.append('action', 'delete_staff'); fd.append('staff_id', document.getElementById('delete-staff-id').value);
+            const data = await postForm(fd);
+            if (data.ok) { showToast('Staff deleted', 'success'); closeModal('delete-staff-modal'); setTimeout(() => window.location.reload(), 600); }
+            else { showToast('Error: ' + (data.error || 'Unknown'), 'error'); btn.disabled = false; btn.textContent = 'Yes, Delete'; }
+        } catch { showToast('Network error', 'error'); btn.disabled = false; btn.textContent = 'Yes, Delete'; }
+    });
+
+    // PAY SALARY
+    document.querySelectorAll('.open-pay-modal').forEach(btn => btn.addEventListener('click', () => {
+        const tr = btn.closest('tr');
+        document.getElementById('pay-staff-name').textContent = tr.dataset.staffName;
+        document.getElementById('pay-staff-id').value = tr.dataset.staffId;
+        document.getElementById('pay-amount').value = '';
+        document.getElementById('pay-month').value = '{{ month }}';
+        document.getElementById('pay-year').value = '{{ year }}';
+        openModal('pay-modal');
+    }));
+    document.getElementById('pay-form').addEventListener('submit', async e => {
+        e.preventDefault(); const form = e.target;
+        const btn = form.querySelector('button[type="submit"]'); const orig = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Paying...';
+        try {
+            const fd = new FormData(form); fd.append('action', 'pay_salary');
+            const data = await postForm(fd);
+            if (data.ok) { showToast('Salary paid: ৳ ' + data.payment.amount, 'success'); closeModal('pay-modal'); setTimeout(() => window.location.reload(), 600); }
+            else { showToast('Error: ' + (data.error || 'Unknown'), 'error'); btn.disabled = false; btn.textContent = orig; }
+        } catch { showToast('Network error', 'error'); btn.disabled = false; btn.textContent = orig; }
+    });
+
+    // VIEW SALARY
+    document.querySelectorAll('.view-salary-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.getElementById('view-salary-staff').textContent = btn.dataset.staffName;
+        document.getElementById('view-salary-amount').textContent = '৳ ' + parseFloat(btn.dataset.salary).toFixed(2);
+        openModal('view-salary-modal');
+    }));
+
+    // DELETE PAYMENT
+    document.querySelectorAll('.delete-payment-btn').forEach(btn => btn.addEventListener('click', async () => {
+        if (!confirm('Delete this payment?')) return;
+        try {
+            const fd = new FormData(); fd.append('action', 'delete_payment'); fd.append('payment_id', btn.dataset.paymentId);
+            const data = await postForm(fd);
+            if (data.ok) { showToast('Payment deleted', 'success'); setTimeout(() => window.location.reload(), 500); }
+            else showToast('Error: ' + (data.error || 'Unknown'), 'error');
+        } catch { showToast('Network error', 'error'); }
+    }));
+
+})();
+</script>
+{% endblock %}

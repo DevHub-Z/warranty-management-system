@@ -30,6 +30,7 @@ CSRF_TRUSTED_ORIGINS = config(
 # APPLICATIONS
 # ============================================================
 INSTALLED_APPS = [
+    'unfold',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -42,6 +43,7 @@ INSTALLED_APPS = [
     'theme',
     'django_browser_reload',
     'django_auto_logout',
+    
 
     # Local apps
     'warranty',
@@ -139,7 +141,6 @@ LANGUAGE_CODE = 'en-us'
 TIME_ZONE = 'Asia/Dhaka'
 USE_I18N = True
 USE_TZ = True
-
 
 # ============================================================
 # STATIC & MEDIA
