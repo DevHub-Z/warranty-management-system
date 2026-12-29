@@ -14,7 +14,7 @@
         </div>
         <div class="flex items-center gap-2">
 
-            <!-- ✅ NEW: Ledger button -->
+            <!-- Ledger button -->
             <a href="{% url 'due:collection_list' %}"
                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium
                       border border-slate-300 dark:border-slate-600
@@ -27,7 +27,7 @@
                 Collection
             </a>
 
-            <!-- ✅ NEW: Add Due button -->
+            <!-- Add Due button -->
             <a href="{% url 'due:due_entry' %}"
                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium
                       bg-orange-500 hover:bg-orange-600 text-white transition">
@@ -242,7 +242,7 @@
 
 
 <!-- ═══════════════════════════════════════════
-     LEDGER MODAL — compact, flex column, scrollable table
+     LEDGER MODAL
 ═══════════════════════════════════════════ -->
 <div id="ledger-modal"
      class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-black/70 p-4">
@@ -269,8 +269,7 @@
             </button>
         </div>
 
-        <!-- Body: flex column, overflow hidden — inner scrolls -->
-                <div id="ledger-body"
+        <div id="ledger-body"
              class="p-3 flex-1 min-h-0 bg-slate-50/50 dark:bg-slate-900/20 relative z-10 overflow-y-auto">
             <!-- JS injects -->
         </div>
@@ -518,15 +517,6 @@
 
     // ═══════════════════════════════════════════
     // LEDGER HTML BUILDER
-    // Layout chain:
-    //   body (flex-col, min-h-0, overflow-hidden)
-    //     wrapper (flex-1 min-h-0 flex-col)
-    //       info       (flex-shrink-0)
-    //       cards      (flex-shrink-0)
-    //       toolbar    (flex-shrink-0)
-    //       table card (flex-1 min-h-0 flex-col)
-    //         scroll   (flex-1 overflow-y-auto)
-    //         totals   (flex-shrink-0)
     // ═══════════════════════════════════════════
     function buildLedgerHtml(c) {
         var ledger = c.ledger || [];
@@ -540,11 +530,9 @@
 
         var html = '';
 
-        // ── Wrapper (flex-1, fills body) ──
-                // ── Wrapper ──
         html += '<div>';
 
-        // ── 1) Customer info (fixed) ──
+        // ── 1) Customer info ──
         html += '<div class="flex-shrink-0 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/30 p-3 mb-2">';
         html += '  <div class="flex flex-wrap items-center justify-between gap-3">';
         html += '    <div class="flex items-center gap-2.5">';
@@ -566,7 +554,7 @@
         html += '  </div>';
         html += '</div>';
 
-        // ── 2) State cards (fixed) ──
+        // ── 2) State cards ──
         html += '<div class="flex-shrink-0 grid grid-cols-3 gap-2 mb-2">';
         html += '  <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">';
         html += '    <p class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Due</p>';
@@ -582,7 +570,7 @@
         html += '  </div>';
         html += '</div>';
 
-        // ── 3) Toolbar (fixed) ──
+        // ── 3) Toolbar ──
         html += '<div class="flex-shrink-0 flex items-center justify-between gap-2 mb-2">';
         html += '  <h4 class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Transactions</h4>';
         html += '  <div class="flex items-center gap-1.5">';
@@ -621,10 +609,9 @@
         html += '  </div>';
         html += '</div>';
 
-        // ── 4) Table card — flex-1 min-h-0 flex-col ──
+        // ── 4) Table card ──
         html += '<div class="flex-1 min-h-0 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden bg-white dark:bg-slate-800 flex flex-col">';
 
-        // scroll area
         html += '  <div class="flex-1 min-h-0 overflow-y-auto">';
         html += '    <table class="w-full text-sm">';
         html += '      <thead class="sticky top-0 bg-slate-50 dark:bg-slate-900 z-10">';
@@ -668,7 +655,6 @@
         html += '    </table>';
         html += '  </div>';
 
-        // ── Totals row (pinned below scroll) ──
         if (ledger.length > 0) {
             html += '<div class="flex-shrink-0 border-t-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 px-3 py-2 flex items-center justify-end gap-5 text-sm font-bold">';
             html += '  <span class="text-slate-700 dark:text-slate-300">Totals</span>';

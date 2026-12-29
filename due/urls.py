@@ -13,6 +13,8 @@ from due.views import (
 from due.views import firebase_import_views
 # Single canonical implementation used by both due-entry and collection search UIs.
 from due.views.due_views import customer_search
+from due.views import due_import_views, collection_import_views
+from due.views import unified_import_views
 
 
 app_name = 'due'
@@ -40,6 +42,20 @@ urlpatterns = [
     # ── Due Report ────────────────────────────────────────
     path('due/report/', report_views.due_report, name='due_report'),
     path('due/report/export/', report_views.due_report_export, name='due_report_export'),
+
+
+
+        # ── Due Import ──
+    path('due/import/', due_import_views.due_import, name='due_import'),
+    path('due/import/preview/', due_import_views.due_import_preview, name='due_import_preview'),
+    path('due/import/confirm/', due_import_views.due_import_confirm, name='due_import_confirm'),
+    path('due/import/template/', due_import_views.due_import_template, name='due_import_template'),
+
+    # ── Collection Import ──
+    path('collection/import/', collection_import_views.collection_import, name='collection_import'),
+    path('collection/import/preview/', collection_import_views.collection_import_preview, name='collection_import_preview'),
+    path('collection/import/confirm/', collection_import_views.collection_import_confirm, name='collection_import_confirm'),
+    path('collection/import/template/', collection_import_views.collection_import_template, name='collection_import_template'),
 
     # ── Collection ────────────────────────────────────────
     path('collection/', collection_views.collection_list, name='collection_list'),
@@ -80,7 +96,13 @@ urlpatterns = [
     path('firebase-import/confirm/', firebase_import_views.import_confirm,
          name='firebase_import_confirm'),
 
+        # ── Unified Import (Due + Collection) ──
+    path('import/', unified_import_views.unified_import, name='unified_import'),
+    path('import/preview/', unified_import_views.unified_import_preview, name='unified_import_preview'),
+    path('import/confirm/', unified_import_views.unified_import_confirm, name='unified_import_confirm'),
+    path('import/template/', unified_import_views.unified_import_template, name='unified_import_template'),
 
+    
 
 
 ]

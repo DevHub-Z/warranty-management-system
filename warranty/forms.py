@@ -22,7 +22,7 @@ phone_validator = RegexValidator(
 # Common Tailwind widget classes (used repeatedly below)
 FIELD_CLS = (
     'w-full px-3 py-2 border border-slate-300 rounded-lg '
-    'focus:outline-none focus:ring-2 focus:ring-indigo-500 '
+    'focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 '
     'dark:bg-slate-800 dark:border-slate-700 dark:text-white'
 )
 SELECT_CLS = FIELD_CLS
@@ -31,10 +31,10 @@ TEXTAREA_CLS = FIELD_CLS
 FILE_CLS = (
     'w-full text-sm text-slate-500 dark:text-slate-400 '
     'file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 '
-    'file:text-sm file:font-medium file:bg-indigo-50 file:text-indigo-700 '
-    'hover:file:bg-indigo-100 dark:file:bg-slate-800 dark:file:text-slate-200'
+    'file:text-sm file:font-medium file:bg-orange-50 file:text-orange-700 '
+    'hover:file:bg-orange-100 dark:file:bg-slate-800 dark:file:text-slate-200'
 )
-CHECK_CLS = 'w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500'
+CHECK_CLS = 'w-4 h-4 text-orange-600 rounded focus:ring-orange-500'
 
 
 # ============================================================

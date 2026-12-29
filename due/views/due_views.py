@@ -196,16 +196,30 @@ def due_save(request):
     })
 
 
-def _sync_sequences():
-    """Reset PostgreSQL sequences to MAX(id). Call ONCE after an import,
-    NOT on every request."""
+# ══════════════════════════════════════════════════════════════
+# SEQUENCE SYNCHRONIZATION (PostgreSQL)
+# ══════════════════════════════════════════════════════════════
+def sync_all_sequences():
+    """Reset every PostgreSQL sequence to MAX(id) of its table.
+
+    Call this ONCE after any backup import / bulk data load.
+    Safe to call on SQLite/MySQL — it silently does nothing there.
+    """
     if connection.vendor != 'postgresql':
+        logger.info('sync_all_sequences: skipped (vendor=%s)', connection.vendor)
         return
 
+    # All project tables that use an integer `id` primary key
     tables = [
+        # Warranty
         'warranty_supplier', 'warranty_courier', 'warranty_warranty',
         'warranty_dispatch', 'warranty_dispatchitem',
+        # Due
         'due_customer', 'due_due', 'due_dueitem', 'due_duepayment',
+        # Operations
+        'operations_staff', 'operations_attendance',
+        'operations_salarypayment', 'operations_expense',
+        'operations_expensecategory',
     ]
 
     with connection.cursor() as cursor:
@@ -216,5 +230,11 @@ def _sync_sequences():
                     "COALESCE((SELECT MAX(id) FROM " + table + "), 1), true)",
                     [table]
                 )
-            except Exception:
-                logger.warning('Sequence sync skipped for %s', table)
+            except Exception as e:
+                logger.warning('Sequence sync skipped for %s: %s', table, e)
+
+    logger.info('sync_all_sequences: completed for %d tables', len(tables))
+
+
+# Backwards-compatible alias
+_sync_sequences = sync_all_sequences

@@ -10,7 +10,7 @@ from django.http import JsonResponse, HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
-from due.models import Customer, Due, DuePayment
+from due.models import Customer, Due, DueItem, DuePayment
 
 
 # ============================================================
@@ -19,7 +19,6 @@ from due.models import Customer, Due, DuePayment
 def _to_datetime(val):
     """Return an offset-aware datetime for safe sorting."""
     if val is None:
-        # খুব পুরনো তারিখ — aware করতে হবে
         base = datetime.combine(date.min, time.min)
         return timezone.make_aware(base)
     if isinstance(val, datetime):
@@ -32,18 +31,59 @@ def _to_datetime(val):
     base = datetime.combine(date.min, time.min)
     return timezone.make_aware(base)
 
+
 def _due_date(d):
     """Return the correct 'due entry' date from Due model (as datetime)."""
-    # ✅ Due মডেলে due_date ফিল্ড থাকলে সেটা, না থাকলে created_at
     raw = getattr(d, 'due_date', None) or d.created_at
     return _to_datetime(raw)
 
 
 def _payment_date(p):
     """Return the correct 'payment/collection' date from DuePayment model."""
-    # ✅ DuePayment-এ payment_date ফিল্ড থাকলে সেটা, না থাকলে paid_at
     raw = getattr(p, 'payment_date', None) or p.paid_at
     return _to_datetime(raw)
+
+
+def _build_due_description(d):
+    """Build a human description for a Due row.
+
+    - If the Due has DueItem rows → show product names.
+    - If there is a direct amount (no items) → show 'Direct Due'.
+    - If both exist (items + extra direct amount) → show both.
+    - Fall back to the user-supplied `description` / `remarks` if present.
+    """
+    items = list(d.items.all())
+    product_names = [it.product_name for it in items if it.product_name]
+
+    # Total of items (stored in DueItem.total)
+    items_total = sum((it.total or 0) for it in items)
+
+    # Direct amount = due.amount minus items_total (if any)
+    try:
+        direct_amount = (d.amount or 0) - items_total
+    except TypeError:
+        direct_amount = 0
+
+    parts = []
+
+    if product_names:
+        parts.append('Product: ' + ', '.join(product_names))
+
+    if direct_amount and direct_amount > 0:
+        parts.append(f'Direct Due ৳{direct_amount:.2f}')
+
+    if parts:
+        desc = ' + '.join(parts)
+    else:
+        # Fallback — user description / remarks / generic label
+        desc = (d.description or d.remarks or 'Due entry').strip()
+
+    # Optional: append user note if present and different
+    extra = (d.remarks or '').strip()
+    if extra and extra not in desc:
+        desc = f"{desc} — {extra}"
+
+    return desc
 
 
 # ============================================================
@@ -131,14 +171,14 @@ def ledger_detail(request, pk):
     transactions = []
 
     # ✅ Due — _due_date() ব্যবহার
-    for d in customer.dues.all().order_by('created_at'):
+    for d in customer.dues.all().prefetch_related('items').order_by('created_at'):
         tx_date = _due_date(d)
         transactions.append({
             'type': 'due',
             'date': tx_date,
             'date_str': tx_date.strftime('%d %b %Y'),
             'ref': f"Due #{d.id}" + (f" · {d.invoice_ref}" if d.invoice_ref else ''),
-            'description': d.description or 'Due entry',
+            'description': _build_due_description(d),
             'debit': float(d.amount),
             'credit': 0.0,
             'due_id': d.id,
@@ -158,7 +198,6 @@ def ledger_detail(request, pk):
             'payment_id': p.id,
         })
 
-    # ✅ _to_datetime দিয়ে sort — datetime vs date এর error এড়াতে
     transactions.sort(key=lambda t: _to_datetime(t['date']))
 
     running = 0.0
@@ -232,11 +271,11 @@ def ledger_customer_export(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
 
     transactions = []
-    for d in customer.dues.all().order_by('created_at'):
+    for d in customer.dues.all().prefetch_related('items').order_by('created_at'):
         transactions.append({
             'type': 'due', 'date': _due_date(d),
             'ref': f"Due #{d.id}" + (f" · {d.invoice_ref}" if d.invoice_ref else ''),
-            'description': d.description or 'Due entry',
+            'description': _build_due_description(d),
             'debit': float(d.amount), 'credit': 0.0,
         })
     for p in customer.payments.all().order_by('paid_at'):
@@ -286,11 +325,11 @@ def ledger_customer_print(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
 
     transactions = []
-    for d in customer.dues.all().order_by('created_at'):
+    for d in customer.dues.all().prefetch_related('items').order_by('created_at'):
         transactions.append({
             'type': 'due', 'date': _due_date(d),
             'ref': f"Due #{d.id}" + (f" · {d.invoice_ref}" if d.invoice_ref else ''),
-            'description': d.description or 'Due entry',
+            'description': _build_due_description(d),
             'debit': float(d.amount), 'credit': 0.0,
         })
     for p in customer.payments.all().order_by('paid_at'):

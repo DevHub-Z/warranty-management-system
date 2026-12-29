@@ -37,7 +37,7 @@
                     </a>
                     <a href="{% url 'warranty:dispatch_export' %}?format=csv{% if query %}&q={{ query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
                        class="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700">
-                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                         </svg>
@@ -47,7 +47,7 @@
             </div>
 
             <a href="{% url 'warranty:dispatch_create' %}"
-               class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+               class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                 </svg>
@@ -61,7 +61,7 @@
         <div class="flex items-center gap-2 text-sm min-w-max">
             <a href="?{% if query %}q={{ query }}{% endif %}"
                class="px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap
-                      {% if not status_filter %}bg-indigo-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                      {% if not status_filter %}bg-orange-500 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
                 All <span class="ml-1 text-xs opacity-75">({{ counts.all }})</span>
             </a>
             <a href="?status=pending{% if query %}&q={{ query }}{% endif %}"
@@ -71,7 +71,7 @@
             </a>
             <a href="?status=courier{% if query %}&q={{ query }}{% endif %}"
                class="px-3 py-1.5 rounded-lg font-medium transition whitespace-nowrap
-                      {% if status_filter == 'courier' %}bg-blue-600 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
+                      {% if status_filter == 'courier' %}bg-orange-500 text-white{% else %}bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700{% endif %}">
                 Courier <span class="ml-1 text-xs opacity-75">({{ counts.courier }})</span>
             </a>
             <a href="?status=supplier_received{% if query %}&q={{ query }}{% endif %}"
@@ -98,14 +98,14 @@
             <div class="flex-1 relative">
                 <input type="text" name="q" value="{{ query }}"
                     placeholder="Search: courier, tracking, supplier, invoice, customer..."
-                    class="w-full pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                    class="w-full pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
                            dark:bg-slate-800 dark:border-slate-700 dark:text-white">
                 <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
             </div>
             <button type="submit"
-                class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                class="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
                 Search
             </button>
             {% if query or status_filter %}
@@ -160,14 +160,13 @@
                             {% if d.status == 'pending' %}
                             <span class="px-2 py-0.5 text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 rounded whitespace-nowrap">Pending</span>
                             {% elif d.status == 'in_courier' %}
-                            <span class="px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 rounded whitespace-nowrap">In Courier</span>
+                            <span class="px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300 rounded whitespace-nowrap">In Courier</span>
                             {% else %}
                             <span class="px-2 py-0.5 text-xs font-medium bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-300 rounded whitespace-nowrap">Delivered</span>
                             {% endif %}
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="inline-flex items-center gap-1.5 md:gap-2">
-                                <!-- View Details -->
                                 <button type="button"
                                         data-dispatch-view="{{ d.pk }}"
                                         title="View Details"
@@ -182,13 +181,12 @@
                                     </svg>
                                 </button>
 
-                                <!-- Track -->
                                 <button type="button"
                                         data-dispatch-track="{{ d.pk }}"
                                         title="Track Dispatch"
                                         aria-label="Track Dispatch"
-                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
-                                               dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
+                                        class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-orange-100 text-orange-700 hover:bg-orange-200 transition
+                                               dark:bg-orange-900/30 dark:text-orange-300 dark:hover:bg-orange-900/50">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -197,19 +195,17 @@
                                     </svg>
                                 </button>
 
-                                <!-- Print Slip -->
                                 <a href="{% url 'warranty:dispatch_slip' d.pk %}"
                                    title="Print Slips"
                                    aria-label="Print Slips"
-                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
-                                          dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-orange-100 text-orange-700 hover:bg-orange-200 transition
+                                          dark:bg-orange-900/30 dark:text-orange-300 dark:hover:bg-orange-900/50">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                                     </svg>
                                 </a>
 
-                                <!-- Delete -->
                                 <button type="button"
                                         data-dispatch-delete="{{ d.pk }}"
                                         data-dispatch-name="{{ d.dispatch_number }}"
@@ -259,7 +255,7 @@
             </p>
             {% if not query and not status_filter %}
             <a href="{% url 'warranty:dispatch_create' %}"
-               class="inline-block mt-4 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+               class="inline-block mt-4 px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
                 Create First Dispatch
             </a>
             {% endif %}
@@ -268,9 +264,7 @@
     </div>
 </div>
 
-<!-- ============================================================ -->
 <!-- DELETE MODAL -->
-<!-- ============================================================ -->
 <div id="dispatch-delete-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4">
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
         <div class="w-14 h-14 bg-rose-100 dark:bg-rose-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -298,16 +292,12 @@
     </div>
 </div>
 
-<!-- ============================================================ -->
-<!-- TRACK MODAL — Dynamic (supplier info + products table + timeline) -->
-<!-- ============================================================ -->
+<!-- TRACK MODAL -->
 <div id="dispatch-track-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6">
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-4xl w-full max-h-full flex flex-col">
-
-        <!-- Modal Header — shop name + dispatch number -->
         <div class="flex items-start gap-3 p-4 md:p-6 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
-            <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-full flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-full flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
                 </svg>
             </div>
@@ -321,15 +311,11 @@
                 </svg>
             </button>
         </div>
-
-        <!-- Modal Body -->
         <div id="track-suppliers" class="overflow-y-auto p-4 md:p-6 space-y-4"></div>
     </div>
 </div>
 
-<!-- ============================================================ -->
 <!-- REPLACE SERIAL MODAL -->
-<!-- ============================================================ -->
 <div id="replace-serial-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-4">
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-md w-full p-4 md:p-6">
         <div class="flex items-start gap-3 mb-4">
@@ -353,13 +339,13 @@
         </div>
 
         <form id="replace-serial-form" class="space-y-4">
-            <div class="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-3 text-xs text-blue-800 dark:text-blue-300">
+            <div class="bg-orange-50 dark:bg-orange-900/20 rounded-lg p-3 text-xs text-orange-800 dark:text-orange-300">
                 ℹ️ If the product was replaced, check the box and enter the new serial number.
             </div>
 
             <div class="flex items-center gap-2">
                 <input type="checkbox" id="is_replaced" name="is_replaced"
-                    class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500">
+                    class="w-4 h-4 text-orange-600 rounded focus:ring-orange-500">
                 <label for="is_replaced" class="text-sm font-medium text-slate-700 dark:text-slate-300">
                     Product was replaced by supplier
                 </label>
@@ -370,7 +356,7 @@
                     New Serial Number <span class="text-rose-500">*</span>
                 </label>
                 <input type="text" name="new_serial" id="new_serial"
-                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                    class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
                            dark:bg-slate-800 dark:border-slate-700 dark:text-white"
                     placeholder="e.g., SN-NEW-2026-001">
                 <p id="new-serial-error" class="text-xs text-rose-600 mt-1 hidden"></p>
@@ -383,7 +369,7 @@
                     Cancel
                 </button>
                 <button type="submit"
-                    class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                    class="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
                     Confirm &amp; Advance
                 </button>
             </div>
@@ -391,9 +377,7 @@
     </div>
 </div>
 
-<!-- ============================================================ -->
-<!-- VIEW DETAILS MODAL — Supplier-wise (shop name at top) -->
-<!-- ============================================================ -->
+<!-- VIEW DETAILS MODAL -->
 <div id="dispatch-view-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6">
     <div class="bg-white dark:bg-slate-900 rounded-lg shadow-xl max-w-3xl w-full max-h-full flex flex-col">
         <div class="flex items-start gap-3 p-4 md:p-6 border-b border-slate-200 dark:border-slate-700 flex-shrink-0">
@@ -406,7 +390,6 @@
                 </svg>
             </div>
             <div class="flex-1 min-w-0">
-                <!-- ✅ Shop name at top -->
                 <h3 id="view-shop-name" class="text-lg font-semibold text-slate-800 dark:text-white truncate">—</h3>
                 <p id="view-number" class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5 truncate">—</p>
             </div>
@@ -428,13 +411,12 @@
 (function () {
     'use strict';
 
-    // ============ TOAST ============
     function showToast(message, type) {
         type = type || 'success';
         const colors = {
             success: 'bg-emerald-600 text-white',
             error: 'bg-rose-600 text-white',
-            info: 'bg-indigo-600 text-white',
+            info: 'bg-orange-600 text-white',
             warning: 'bg-amber-600 text-white',
         };
         const t = document.createElement('div');
@@ -460,10 +442,9 @@
         });
     }
 
-    // ✅ Shop name from Django (passed from view)
     const SHOP_NAME = "{{ shop.name|default:'My Shop'|escapejs }}";
 
-    // ============ EXPORT DROPDOWN ============
+    // EXPORT DROPDOWN
     const exportBtn = document.getElementById('export-btn');
     const exportMenu = document.getElementById('export-menu');
     const exportWrap = document.getElementById('export-dropdown-wrap');
@@ -480,7 +461,7 @@
         });
     }
 
-    // ============ DELETE ============
+    // DELETE
     const deleteModal = document.getElementById('dispatch-delete-modal');
     let deletePk = null;
 
@@ -520,7 +501,7 @@
         }
     });
 
-    // ============ TRACK MODAL ============
+    // TRACK MODAL
     const trackModal = document.getElementById('dispatch-track-modal');
     const replaceModal = document.getElementById('replace-serial-modal');
     const replaceForm = document.getElementById('replace-serial-form');
@@ -528,7 +509,7 @@
     const itemSteps = ['Pending', 'Courier', 'Supplier Rec.', 'To Shop'];
     const itemStepColors = {
         1: 'bg-slate-500',
-        2: 'bg-blue-600',
+        2: 'bg-orange-500',
         3: 'bg-amber-600',
         4: 'bg-teal-600',
     };
@@ -536,7 +517,6 @@
     let currentDispatchPk = null;
     let currentSupplierPk = null;
 
-    // ✅ Load & render track modal for a dispatch (reusable — no page reload)
     async function loadTrack(pk) {
         currentDispatchPk = pk;
         try {
@@ -564,11 +544,9 @@
             data.groups.forEach(function (g) {
                 const step = g.status_step;
 
-                // ====== SUPPLIER INFO ======
                 let html = '';
                 html += '<div class="border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden">';
 
-                // Supplier header
                 html += '<div class="bg-slate-50 dark:bg-slate-800 px-4 py-3 flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700">';
                 html += '<div class="min-w-0">';
                 html += '<p class="font-semibold text-slate-800 dark:text-white text-sm truncate">' + escapeHtml(g.supplier_name) + '</p>';
@@ -579,7 +557,6 @@
                 html += '<span class="px-2.5 py-1 text-[10px] font-semibold rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 flex-shrink-0 whitespace-nowrap">' + escapeHtml(g.status_display || '—') + '</span>';
                 html += '</div>';
 
-                // ====== PRODUCTS TABLE ======
                 html += '<div class="overflow-x-auto">';
                 html += '<table class="w-full text-xs">';
                 html += '<thead class="bg-slate-50 dark:bg-slate-800/50">';
@@ -621,7 +598,6 @@
                 html += '</table>';
                 html += '</div>';
 
-                // ====== TIMELINE ======
                 html += '<div class="p-4 border-t border-slate-200 dark:border-slate-700">';
                 html += '<p class="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-3">📍 Tracking Progress</p>';
                 html += '<div class="flex items-center justify-between overflow-x-auto pb-2">';
@@ -640,25 +616,23 @@
                 });
                 html += '</div>';
 
-                // ====== ACTION BUTTON ======
                 if (g.can_advance) {
                     if (g.needs_replace_form) {
                         html += '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="supplier_to_shop" class="mt-4 w-full px-3 py-2 text-sm font-medium text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition">→ Supplier to Shop (Replace?)</button>';
                     } else {
                         const nextLabel = g.next_status_display || 'Advance';
-                        html += '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="' + escapeHtml(g.next_status || '') + '" class="mt-4 w-full px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">→ ' + escapeHtml(nextLabel) + '</button>';
+                        html += '<button type="button" data-supplier-advance data-dispatch-pk="' + pk + '" data-supplier-pk="' + g.supplier_id + '" data-supplier-name="' + escapeHtml(g.supplier_name) + '" data-next-status="' + escapeHtml(g.next_status || '') + '" class="mt-4 w-full px-3 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">→ ' + escapeHtml(nextLabel) + '</button>';
                     }
                 } else {
                     html += '<div class="mt-4 text-sm text-center text-emerald-600 dark:text-emerald-400 font-semibold py-2 bg-emerald-50 dark:bg-emerald-900/20 rounded-lg">✅ Fully Delivered</div>';
                 }
 
-                html += '</div>'; // end timeline
-                html += '</div>'; // end card
+                html += '</div>';
+                html += '</div>';
 
                 container.insertAdjacentHTML('beforeend', html);
             });
 
-            // Attach advance handlers
             container.querySelectorAll('[data-supplier-advance]').forEach(function (b) {
                 b.addEventListener('click', function () {
                     const pk2 = b.getAttribute('data-dispatch-pk');
@@ -691,7 +665,6 @@
         }
     }
 
-    // ✅ Advance supplier — NO page reload, just re-render the track modal
     async function advanceSupplier(dispatchPk, supplierPk, newSerial, isReplaced) {
         try {
             const formData = new FormData();
@@ -707,7 +680,6 @@
             if (data.success) {
                 replaceModal.classList.add('hidden');
                 showToast(data.message, 'success');
-                // ✅ Re-load track modal in place (no close, no reload)
                 await loadTrack(dispatchPk);
             } else {
                 showToast(data.error || 'Failed.', 'error');
@@ -730,7 +702,7 @@
         });
     });
 
-    // ============ REPLACE SERIAL MODAL ============
+    // REPLACE SERIAL MODAL
     document.getElementById('is_replaced').addEventListener('change', function (e) {
         const section = document.getElementById('new-serial-section');
         if (e.target.checked) {
@@ -762,7 +734,7 @@
         advanceSupplier(currentDispatchPk, currentSupplierPk, isReplaced ? newSerial : '', isReplaced);
     });
 
-    // ============ VIEW DETAILS MODAL ============
+    // VIEW DETAILS MODAL
     const viewModal = document.getElementById('dispatch-view-modal');
     const viewBody = document.getElementById('view-details-body');
 
@@ -770,7 +742,6 @@
         btn.addEventListener('click', async function () {
             const pk = btn.getAttribute('data-dispatch-view');
             viewBody.innerHTML = '<p class="text-center py-8 text-slate-500">Loading…</p>';
-            // ✅ Shop name at top
             document.getElementById('view-shop-name').textContent = SHOP_NAME;
             viewModal.classList.remove('hidden');
 
@@ -790,7 +761,6 @@
 
                 let html = '';
 
-                // Info grid
                 html += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs mb-4 pb-4 border-b border-slate-200 dark:border-slate-700">';
                 html += '<div><p class="text-slate-500 uppercase text-[10px]">Dispatch No.</p><p class="font-mono font-semibold text-slate-800 dark:text-white">' + escapeHtml(d.number) + '</p></div>';
                 html += '<div><p class="text-slate-500 uppercase text-[10px]">Courier</p><p class="text-slate-800 dark:text-white">' + escapeHtml(d.courier) + '</p></div>';
@@ -801,7 +771,6 @@
                 html += '<div><p class="text-slate-500 uppercase text-[10px]">Status</p><p class="text-slate-800 dark:text-white">' + escapeHtml(d.status_display) + '</p></div>';
                 html += '</div>';
 
-                // Supplier-wise tables
                 data.groups.forEach(function (g, idx) {
                     html += '<div class="mt-4">';
                     html += '<h4 class="font-bold text-sm text-slate-800 dark:text-white mb-1">' + (idx + 1) + '. ' + escapeHtml(g.supplier_name) + '</h4>';
@@ -875,7 +844,6 @@
         }
     });
 
-    // ============ ESC KEY TO CLOSE MODALS ============
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
             [trackModal, replaceModal, viewModal, deleteModal].forEach(function (m) {

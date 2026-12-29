@@ -15,7 +15,7 @@
             </p>
         </div>
         <a href="{% url 'warranty:supplier_add' %}"
-           class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+           class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition shadow-sm">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
             </svg>
@@ -27,7 +27,7 @@
     <form method="get" class="mb-4">
         <div class="relative max-w-md">
             <input type="text" name="q" value="{{ query }}" placeholder="Search by name, phone, email..."
-                class="w-full pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500
+                class="w-full pl-10 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500
                        dark:bg-slate-800 dark:border-slate-700 dark:text-white dark:placeholder-slate-400">
             <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -81,15 +81,15 @@
                                 <!-- Edit -->
                                 <a href="{% url 'warranty:supplier_edit' supplier.pk %}"
                                    title="Edit Supplier"
-                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 hover:bg-indigo-200 transition
-                                          dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50">
+                                   class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-orange-100 text-orange-700 hover:bg-orange-200 transition
+                                          dark:bg-orange-900/30 dark:text-orange-300 dark:hover:bg-orange-900/50">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                     </svg>
                                 </a>
 
-                                <!-- ✅ Delete — now a button that opens modal -->
+                                <!-- Delete -->
                                 <button type="button"
                                         data-supplier-delete="{{ supplier.pk }}"
                                         data-supplier-name="{{ supplier.name }}"
@@ -109,7 +109,7 @@
             </table>
         </div>
 
-        <!-- Pagination (fixed at bottom of card) -->
+        <!-- Pagination -->
         {% if page_obj.has_other_pages %}
         <div class="px-4 py-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between flex-shrink-0">
             <p class="text-sm text-slate-500 dark:text-slate-400">
@@ -142,7 +142,7 @@
             <p class="text-slate-600 dark:text-slate-400 font-medium">No suppliers yet</p>
             <p class="text-sm text-slate-500 dark:text-slate-500 mt-1">Add your first supplier to get started.</p>
             <a href="{% url 'warranty:supplier_add' %}"
-               class="inline-block mt-4 px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+               class="inline-block mt-4 px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
                 + Add Supplier
             </a>
         </div>
@@ -202,7 +202,7 @@
         const colors = {
             success: 'bg-emerald-600 text-white',
             error: 'bg-rose-600 text-white',
-            info: 'bg-indigo-600 text-white',
+            info: 'bg-orange-600 text-white',
         };
         const t = document.createElement('div');
         t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
@@ -225,7 +225,6 @@
     const deleteNameEl = document.getElementById('supplier-delete-name');
     let deletePk = null;
 
-    // Open modal on trash button click
     document.querySelectorAll('[data-supplier-delete]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             deletePk = btn.getAttribute('data-supplier-delete');
@@ -234,13 +233,11 @@
         });
     });
 
-    // Cancel
     document.getElementById('supplier-delete-cancel').addEventListener('click', function () {
         deleteModal.classList.add('hidden');
         deletePk = null;
     });
 
-    // Backdrop click closes modal
     deleteModal.addEventListener('click', function (e) {
         if (e.target === deleteModal) {
             deleteModal.classList.add('hidden');
@@ -248,7 +245,6 @@
         }
     });
 
-    // Confirm delete → AJAX POST
     document.getElementById('supplier-delete-confirm').addEventListener('click', async function () {
         if (!deletePk) return;
 
@@ -265,7 +261,6 @@
                 },
             });
 
-            // Response may be JSON or redirect — try JSON first
             let data = null;
             try { data = await res.json(); } catch (e) { /* not JSON */ }
 
@@ -278,7 +273,6 @@
                 btn.disabled = false;
                 btn.textContent = 'Yes, Delete';
             } else {
-                // Redirect happened — probably deleted successfully
                 deleteModal.classList.add('hidden');
                 showToast('Supplier deleted.', 'success');
                 setTimeout(() => window.location.reload(), 600);
@@ -291,7 +285,6 @@
         }
     });
 
-    // ESC closes modal
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && !deleteModal.classList.contains('hidden')) {
             deleteModal.classList.add('hidden');

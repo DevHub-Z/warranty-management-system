@@ -21,6 +21,9 @@ from warranty.forms import ShopSettingsForm
 from warranty.views.activity_views import log_activity
 
 from due.models import Customer, Due, DuePayment, DueItem
+from operations.models import (
+    ExpenseCategory, Expense, Staff, Attendance, SalaryPayment,
+)
 
 
 # ============================================================
@@ -56,6 +59,12 @@ def settings_page(request):
         'dues': Due.objects.count(),
         'due_items': DueItem.objects.count(),
         'payments': DuePayment.objects.count(),
+        # Operations app
+        'expense_categories': ExpenseCategory.objects.count(),
+        'expenses': Expense.objects.count(),
+        'staff': Staff.objects.count(),
+        'attendances': Attendance.objects.count(),
+        'salary_payments': SalaryPayment.objects.count(),
     }
 
     return render(request, 'warranty/settings.html', {
@@ -66,7 +75,7 @@ def settings_page(request):
 
 
 # ============================================================
-# BACKUP — Export JSON (warranty + due + settings)
+# BACKUP — Export JSON (warranty + due + operations + settings)
 # ============================================================
 @login_required
 def backup_export_json(request):
@@ -87,6 +96,12 @@ def backup_export_json(request):
         'dues': [],
         'due_items': [],
         'due_payments': [],
+        # Operations app
+        'expense_categories': [],
+        'expenses': [],
+        'staff': [],
+        'attendances': [],
+        'salary_payments': [],
     }
 
     # ── Shop settings ──
@@ -190,6 +205,54 @@ def backup_export_json(request):
             'paid_at': p.paid_at.isoformat() if p.paid_at else None,
         })
 
+    # ── Operations app ──
+    for ec in ExpenseCategory.objects.all():
+        data['expense_categories'].append({
+            'id': ec.pk, 'name': ec.name,
+            'description': ec.description or '',
+        })
+
+    for e in Expense.objects.all():
+        data['expenses'].append({
+            'id': e.pk, 'expense_id': e.expense_id,
+            'category_id': e.category_id,
+            'title': e.title,
+            'amount': float(e.amount),
+            'payment_method': e.payment_method,
+            'expense_date': e.expense_date.isoformat() if e.expense_date else None,
+            'note': e.note or '',
+            'reference': e.reference or '',
+            'created_by_id': e.created_by_id,
+            'created_at': e.created_at.isoformat() if e.created_at else None,
+        })
+
+    for s in Staff.objects.all():
+        data['staff'].append({
+            'id': s.pk, 'name': s.name,
+            'phone': s.phone or '',
+            'designation': s.designation or '',
+            'salary': float(s.salary),
+            'is_active': s.is_active,
+            'created_at': s.created_at.isoformat() if s.created_at else None,
+        })
+
+    for a in Attendance.objects.all():
+        data['attendances'].append({
+            'id': a.pk, 'staff_id': a.staff_id,
+            'date': a.date.isoformat() if a.date else None,
+            'status': a.status,
+            'note': a.note or '',
+        })
+
+    for sp in SalaryPayment.objects.all():
+        data['salary_payments'].append({
+            'id': sp.pk, 'staff_id': sp.staff_id,
+            'amount': float(sp.amount),
+            'month': sp.month, 'year': sp.year,
+            'note': sp.note or '',
+            'paid_at': sp.paid_at.isoformat() if sp.paid_at else None,
+        })
+
     response = HttpResponse(
         json.dumps(data, indent=2, ensure_ascii=False),
         content_type='application/json'
@@ -201,7 +264,7 @@ def backup_export_json(request):
 
 
 # ============================================================
-# BACKUP — Export CSV (ZIP) — warranty + due
+# BACKUP — Export CSV (ZIP) — warranty + due + operations
 # ============================================================
 @login_required
 def backup_export_csv(request):
@@ -304,6 +367,51 @@ def backup_export_csv(request):
          for p in DuePayment.objects.all()]
     )
 
+    # ── Operations app ──
+    write_csv(
+        'expense_categories.csv',
+        ['id', 'name', 'description'],
+        [[ec.pk, ec.name, ec.description or '']
+         for ec in ExpenseCategory.objects.all()]
+    )
+
+    write_csv(
+        'expenses.csv',
+        ['id', 'expense_id', 'category_id', 'title', 'amount',
+         'payment_method', 'expense_date', 'note', 'reference', 'created_by_id'],
+        [[e.pk, e.expense_id, e.category_id, e.title, float(e.amount),
+          e.payment_method,
+          e.expense_date.isoformat() if e.expense_date else '',
+          e.note or '', e.reference or '', e.created_by_id or '']
+         for e in Expense.objects.all()]
+    )
+
+    write_csv(
+        'staff.csv',
+        ['id', 'name', 'phone', 'designation', 'salary', 'is_active'],
+        [[s.pk, s.name, s.phone or '', s.designation or '',
+          float(s.salary), s.is_active]
+         for s in Staff.objects.all()]
+    )
+
+    write_csv(
+        'attendances.csv',
+        ['id', 'staff_id', 'date', 'status', 'note'],
+        [[a.pk, a.staff_id,
+          a.date.isoformat() if a.date else '',
+          a.status, a.note or '']
+         for a in Attendance.objects.all()]
+    )
+
+    write_csv(
+        'salary_payments.csv',
+        ['id', 'staff_id', 'amount', 'month', 'year', 'note', 'paid_at'],
+        [[sp.pk, sp.staff_id, float(sp.amount), sp.month, sp.year,
+          sp.note or '',
+          sp.paid_at.isoformat() if sp.paid_at else '']
+         for sp in SalaryPayment.objects.all()]
+    )
+
     zf.close()
 
     response = HttpResponse(buffer.getvalue(), content_type='application/zip')
@@ -314,7 +422,7 @@ def backup_export_csv(request):
 
 
 # ============================================================
-# DATABASE — Clear all data (admin only) — warranty + due
+# DATABASE — Clear all data (admin only) — warranty + due + operations
 # ============================================================
 @login_required
 @require_POST
@@ -350,12 +458,22 @@ def database_clear(request):
         Due.objects.all().delete()
         Customer.objects.all().delete()
 
+        # ── Operations app (order matters for FK) ──
+        SalaryPayment.objects.all().delete()
+        Attendance.objects.all().delete()
+        Staff.objects.all().delete()
+        Expense.objects.all().delete()
+        ExpenseCategory.objects.all().delete()
+
         tables = [
             # warranty
             'warranty_dispatchitem', 'warranty_dispatch', 'warranty_warranty',
             'warranty_supplier', 'warranty_courier',
             # due
             'due_dueitem', 'due_duepayment', 'due_due', 'due_customer',
+            # operations
+            'operations_salarypayment', 'operations_attendance',
+            'operations_expense', 'operations_expensecategory', 'operations_staff',
         ]
 
         with connection.cursor() as cursor:
@@ -383,7 +501,7 @@ def database_clear(request):
         log_activity(request.user, 'database_clear', 'Cleared all data + reset ID sequences', 'Database', None)
         return JsonResponse({
             'success': True,
-            'message': 'All data cleared (warranty + due). IDs will start from 1.',
+            'message': 'All data cleared (warranty + due + operations). IDs will start from 1.',
         })
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
@@ -406,7 +524,7 @@ def database_migrate(request):
 
 
 # ============================================================
-# BACKUP IMPORT — JSON (warranty + due + settings)
+# BACKUP IMPORT — JSON (warranty + due + operations + settings)
 # ============================================================
 @login_required
 @require_POST
@@ -431,6 +549,8 @@ def backup_import_json(request):
         'suppliers': 0, 'couriers': 0, 'warranties': 0,
         'dispatches': 0, 'dispatch_items': 0,
         'due_customers': 0, 'dues': 0, 'due_items': 0, 'due_payments': 0,
+        'expense_categories': 0, 'expenses': 0, 'staff': 0,
+        'attendances': 0, 'salary_payments': 0,
     }
 
     try:
@@ -621,7 +741,6 @@ def backup_import_json(request):
             paid_at_obj = timezone.now()
             if p.get('paid_at'):
                 try:
-                    # Handle both date-only and full ISO datetime
                     raw = p['paid_at']
                     if 'T' in raw:
                         paid_at_obj = datetime.fromisoformat(raw)
@@ -644,6 +763,111 @@ def backup_import_json(request):
             )
             counts['due_payments'] += 1
 
+        # ── Operations app: expense categories first ──
+        for ec in data.get('expense_categories', []):
+            ExpenseCategory.objects.update_or_create(
+                pk=ec.get('id'),
+                defaults={
+                    'name': ec.get('name', ''),
+                    'description': ec.get('description') or None,
+                }
+            )
+            counts['expense_categories'] += 1
+
+        # ── Staff ──
+        for s in data.get('staff', []):
+            Staff.objects.update_or_create(
+                pk=s.get('id'),
+                defaults={
+                    'name': s.get('name', ''),
+                    'phone': s.get('phone') or None,
+                    'designation': s.get('designation') or None,
+                    'salary': s.get('salary', 0),
+                    'is_active': s.get('is_active', True),
+                }
+            )
+            counts['staff'] += 1
+
+        # ── Expenses ──
+        for e in data.get('expenses', []):
+            expense_date_obj = timezone.now().date()
+            if e.get('expense_date'):
+                try:
+                    expense_date_obj = datetime.strptime(e['expense_date'], '%Y-%m-%d').date()
+                except (ValueError, TypeError):
+                    pass
+
+            Expense.objects.update_or_create(
+                pk=e.get('id'),
+                defaults={
+                    'expense_id': e.get('expense_id', ''),
+                    'category_id': e.get('category_id'),
+                    'title': e.get('title', ''),
+                    'amount': e.get('amount', 0),
+                    'payment_method': e.get('payment_method', 'cash'),
+                    'expense_date': expense_date_obj,
+                    'note': e.get('note') or None,
+                    'reference': e.get('reference') or None,
+                    'created_by_id': e.get('created_by_id') or None,
+                }
+            )
+            counts['expenses'] += 1
+
+        # ── Attendance ──
+        for a in data.get('attendances', []):
+            att_date_obj = timezone.now().date()
+            if a.get('date'):
+                try:
+                    att_date_obj = datetime.strptime(a['date'], '%Y-%m-%d').date()
+                except (ValueError, TypeError):
+                    pass
+
+            Attendance.objects.update_or_create(
+                pk=a.get('id'),
+                defaults={
+                    'staff_id': a.get('staff_id'),
+                    'date': att_date_obj,
+                    'status': a.get('status', 'present'),
+                    'note': a.get('note') or None,
+                }
+            )
+            counts['attendances'] += 1
+
+        # ── Salary payments ──
+        for sp in data.get('salary_payments', []):
+            paid_at_obj = timezone.now()
+            if sp.get('paid_at'):
+                try:
+                    raw = sp['paid_at']
+                    if 'T' in raw:
+                        paid_at_obj = datetime.fromisoformat(raw)
+                    else:
+                        paid_at_obj = datetime.strptime(raw, '%Y-%m-%d')
+                        paid_at_obj = timezone.make_aware(paid_at_obj)
+                except (ValueError, TypeError):
+                    pass
+
+            SalaryPayment.objects.update_or_create(
+                pk=sp.get('id'),
+                defaults={
+                    'staff_id': sp.get('staff_id'),
+                    'amount': sp.get('amount', 0),
+                    'month': sp.get('month', 1),
+                    'year': sp.get('year', timezone.now().year),
+                    'note': sp.get('note') or None,
+                    'paid_at': paid_at_obj,
+                }
+            )
+            counts['salary_payments'] += 1
+
+        # ══════════════════════════════════════════════════════════
+        # Post-import: PostgreSQL sequences MUST be synced after any
+        # bulk data load with explicit IDs. Without this, the next
+        # INSERT collides with an existing primary key.
+        # ══════════════════════════════════════════════════════════
+        from due.views.due_views import sync_all_sequences
+        sync_all_sequences()
+
         log_activity(request.user, 'backup_import', f'Imported JSON backup: {counts}', 'Database', None)
 
         return JsonResponse({
@@ -654,7 +878,10 @@ def backup_import_json(request):
                 f"{counts['warranties']} warranties, {counts['dispatches']} dispatches, "
                 f"{counts['dispatch_items']} items · "
                 f"Due: {counts['due_customers']} customers, {counts['dues']} dues, "
-                f"{counts['due_items']} items, {counts['due_payments']} payments."
+                f"{counts['due_items']} items, {counts['due_payments']} payments · "
+                f"Operations: {counts['expense_categories']} categories, {counts['staff']} staff, "
+                f"{counts['expenses']} expenses, {counts['attendances']} attendances, "
+                f"{counts['salary_payments']} salary payments."
             ),
             'counts': counts,
         })
@@ -662,8 +889,9 @@ def backup_import_json(request):
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
 
 
+    
 # ============================================================
-# BACKUP IMPORT — CSV (ZIP) — warranty + due
+# BACKUP IMPORT — CSV (ZIP) — warranty + due + operations
 # ============================================================
 @login_required
 @require_POST
@@ -683,6 +911,8 @@ def backup_import_csv(request):
         'suppliers': 0, 'couriers': 0, 'warranties': 0,
         'dispatches': 0, 'dispatch_items': 0,
         'due_customers': 0, 'dues': 0, 'due_items': 0, 'due_payments': 0,
+        'expense_categories': 0, 'expenses': 0, 'staff': 0,
+        'attendances': 0, 'salary_payments': 0,
     }
 
     def to_bool(val, default=False):
@@ -920,6 +1150,119 @@ def backup_import_csv(request):
                     )
                     counts['due_payments'] += 1
 
+            # ═══════════════════════════════════════════
+            # OPERATIONS APP
+            # ═══════════════════════════════════════════
+
+            # ── Expense categories ──
+            if 'expense_categories.csv' in names:
+                content = zf.read('expense_categories.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    ExpenseCategory.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'name': row.get('name', ''),
+                            'description': row.get('description') or None,
+                        }
+                    )
+                    counts['expense_categories'] += 1
+
+            # ── Staff ──
+            if 'staff.csv' in names:
+                content = zf.read('staff.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    Staff.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'name': row.get('name', ''),
+                            'phone': row.get('phone') or None,
+                            'designation': row.get('designation') or None,
+                            'salary': float(row.get('salary') or 0),
+                            'is_active': to_bool(row.get('is_active'), True),
+                        }
+                    )
+                    counts['staff'] += 1
+
+            # ── Expenses ──
+            if 'expenses.csv' in names:
+                content = zf.read('expenses.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    expense_date_obj = timezone.now().date()
+                    if row.get('expense_date'):
+                        try:
+                            expense_date_obj = datetime.strptime(row['expense_date'], '%Y-%m-%d').date()
+                        except (ValueError, TypeError):
+                            pass
+                    Expense.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'expense_id': row.get('expense_id', ''),
+                            'category_id': int(row['category_id']) if row.get('category_id') else None,
+                            'title': row.get('title', ''),
+                            'amount': float(row.get('amount') or 0),
+                            'payment_method': row.get('payment_method', 'cash'),
+                            'expense_date': expense_date_obj,
+                            'note': row.get('note') or None,
+                            'reference': row.get('reference') or None,
+                            'created_by_id': int(row['created_by_id']) if row.get('created_by_id') else None,
+                        }
+                    )
+                    counts['expenses'] += 1
+
+            # ── Attendance ──
+            if 'attendances.csv' in names:
+                content = zf.read('attendances.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    att_date_obj = timezone.now().date()
+                    if row.get('date'):
+                        try:
+                            att_date_obj = datetime.strptime(row['date'], '%Y-%m-%d').date()
+                        except (ValueError, TypeError):
+                            pass
+                    Attendance.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'staff_id': int(row['staff_id']),
+                            'date': att_date_obj,
+                            'status': row.get('status', 'present'),
+                            'note': row.get('note') or None,
+                        }
+                    )
+                    counts['attendances'] += 1
+
+            # ── Salary payments ──
+            if 'salary_payments.csv' in names:
+                content = zf.read('salary_payments.csv').decode('utf-8')
+                reader = csv.DictReader(io.StringIO(content))
+                for row in reader:
+                    paid_at_obj = timezone.now()
+                    if row.get('paid_at'):
+                        try:
+                            raw = row['paid_at']
+                            if 'T' in raw:
+                                paid_at_obj = datetime.fromisoformat(raw)
+                            else:
+                                paid_at_obj = datetime.strptime(raw, '%Y-%m-%d')
+                                paid_at_obj = timezone.make_aware(paid_at_obj)
+                        except (ValueError, TypeError):
+                            pass
+                    SalaryPayment.objects.update_or_create(
+                        pk=int(row['id']),
+                        defaults={
+                            'staff_id': int(row['staff_id']),
+                            'amount': float(row.get('amount') or 0),
+                            'month': int(row.get('month') or 1),
+                            'year': int(row.get('year') or timezone.now().year),
+                            'note': row.get('note') or None,
+                            'paid_at': paid_at_obj,
+                        }
+                    )
+                    counts['salary_payments'] += 1
+
         log_activity(request.user, 'backup_import', f'Imported CSV backup: {counts}', 'Database', None)
 
         return JsonResponse({
@@ -930,10 +1273,12 @@ def backup_import_csv(request):
                 f"{counts['warranties']} warranties, {counts['dispatches']} dispatches, "
                 f"{counts['dispatch_items']} items · "
                 f"Due: {counts['due_customers']} customers, {counts['dues']} dues, "
-                f"{counts['due_items']} items, {counts['due_payments']} payments."
+                f"{counts['due_items']} items, {counts['due_payments']} payments · "
+                f"Operations: {counts['expense_categories']} categories, {counts['staff']} staff, "
+                f"{counts['expenses']} expenses, {counts['attendances']} attendances, "
+                f"{counts['salary_payments']} salary payments."
             ),
             'counts': counts,
         })
     except Exception as e:
         return JsonResponse({'success': False, 'error': str(e)}, status=400)
-
