@@ -9,8 +9,8 @@
     <!-- Header -->
     <div class="mb-6">
         <div class="flex items-center gap-3">
-            <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center">
-                <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center">
+                <svg class="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -28,7 +28,7 @@
     <div class="flex items-center gap-2 mb-4 border-b border-slate-200 dark:border-slate-800">
         <button type="button" data-tab="info"
             class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition
-                   border-indigo-600 text-indigo-600 dark:text-indigo-400">
+                   border-orange-600 text-orange-600 dark:text-orange-400">
             <svg class="w-4 h-4 inline mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -93,7 +93,7 @@
                     Cancel
                 </a>
                 <button type="submit"
-                    class="px-5 py-2.5 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+                    class="px-5 py-2.5 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition shadow-sm">
                     Save Settings
                 </button>
             </div>
@@ -145,25 +145,25 @@
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Due Items</p>
                 </div>
                 <div class="text-center">
-                    <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{{ stats.payments }}</p>
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ stats.payments }}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Due Payments</p>
                 </div>
 
                 <!-- Operations -->
                 <div class="text-center">
-                    <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{ stats.expenses }}</p>
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ stats.expenses }}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Expenses</p>
                 </div>
                 <div class="text-center">
-                    <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{ stats.staff }}</p>
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ stats.staff }}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Staff</p>
                 </div>
                 <div class="text-center">
-                    <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{ stats.attendances }}</p>
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ stats.attendances }}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Attendances</p>
                 </div>
                 <div class="text-center">
-                    <p class="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{{ stats.salary_payments }}</p>
+                    <p class="text-2xl font-bold text-orange-600 dark:text-orange-400">{{ stats.salary_payments }}</p>
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Salary Payments</p>
                 </div>
             </div>
@@ -179,30 +179,30 @@
 
                 <!-- JSON Backup -->
                 <a href="{% url 'warranty:backup_export_json' %}"
-                   class="flex items-center gap-3 p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition group">
-                    <div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   class="flex items-center gap-3 p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition group">
+                    <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                         </svg>
                     </div>
                     <div class="flex-1">
-                        <p class="text-sm font-medium text-slate-800 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400">Download JSON</p>
+                        <p class="text-sm font-medium text-slate-800 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400">Download JSON</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Full data backup (.json)</p>
                     </div>
                 </a>
 
                 <!-- CSV Backup -->
                 <a href="{% url 'warranty:backup_export_csv' %}"
-                   class="flex items-center gap-3 p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition group">
-                    <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                   class="flex items-center gap-3 p-4 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-orange-50 dark:hover:bg-orange-900/20 transition group">
+                    <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <svg class="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
                         </svg>
                     </div>
                     <div class="flex-1">
-                        <p class="text-sm font-medium text-slate-800 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">Download CSV</p>
+                        <p class="text-sm font-medium text-slate-800 dark:text-white group-hover:text-orange-600 dark:group-hover:text-orange-400">Download CSV</p>
                         <p class="text-xs text-slate-500 dark:text-slate-400">Multiple CSV in ZIP (.zip)</p>
                     </div>
                 </a>
@@ -226,11 +226,11 @@
                         <input type="file" id="import-json-file" accept=".json"
                             class="flex-1 text-sm text-slate-500 dark:text-slate-400
                                    file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium
-                                   file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100
+                                   file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100
                                    dark:file:bg-slate-800 dark:file:text-slate-200
                                    border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5">
                         <button type="button" id="import-json-btn"
-                            class="px-4 py-2 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition flex-shrink-0">
+                            class="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition flex-shrink-0">
                             Import
                         </button>
                     </div>
@@ -245,11 +245,11 @@
                         <input type="file" id="import-csv-file" accept=".zip"
                             class="flex-1 text-sm text-slate-500 dark:text-slate-400
                                    file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium
-                                   file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100
+                                   file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100
                                    dark:file:bg-slate-800 dark:file:text-slate-200
                                    border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1.5">
                         <button type="button" id="import-csv-btn"
-                            class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition flex-shrink-0">
+                            class="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition flex-shrink-0">
                             Import
                         </button>
                     </div>
@@ -272,8 +272,8 @@
                 <!-- Migrate -->
                 <div class="flex items-center justify-between gap-3 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
                     <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/30 rounded-lg flex items-center justify-center flex-shrink-0">
+                            <svg class="w-5 h-5 text-orange-600 dark:text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                             </svg>
@@ -284,7 +284,7 @@
                         </div>
                     </div>
                     <button type="button" id="migrate-btn"
-                        class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">
+                        class="px-4 py-2 text-sm font-medium text-white bg-orange-500 rounded-lg hover:bg-orange-600 transition">
                         Run
                     </button>
                 </div>
@@ -328,7 +328,7 @@
         <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
             This will <strong>permanently delete</strong> all warranties, suppliers, dispatches, couriers,
             plus due customers, dues, payments, and items.<br>
-            <span class="text-xs text-emerald-600 dark:text-emerald-400">Tables will remain. IDs will restart from 1.</span><br>
+            <span class="text-xs text-orange-600 dark:text-orange-400">Tables will remain. IDs will restart from 1.</span><br>
             <span class="text-xs text-rose-600 dark:text-rose-400">This action cannot be undone.</span>
         </p>
         <div class="flex items-center justify-center gap-3">
@@ -403,7 +403,7 @@
     // ============ TOAST ============
     function showToast(message, type) {
         type = type || 'success';
-        const colors = { success: 'bg-emerald-600 text-white', error: 'bg-rose-600 text-white' };
+        const colors = { success: 'bg-orange-500 text-white', error: 'bg-rose-600 text-white' };
         const t = document.createElement('div');
         t.className = 'px-4 py-3 rounded-lg shadow-lg text-sm font-medium min-w-[250px] max-w-sm ' + (colors[type] || colors.success);
         t.textContent = message;
@@ -424,11 +424,11 @@
         tab.addEventListener('click', function () {
             const target = tab.getAttribute('data-tab');
             tabs.forEach(function (t) {
-                t.classList.remove('border-indigo-600', 'text-indigo-600', 'dark:text-indigo-400');
+                t.classList.remove('border-orange-600', 'text-orange-600', 'dark:text-orange-400');
                 t.classList.add('border-transparent', 'text-slate-500');
             });
             tab.classList.remove('border-transparent', 'text-slate-500');
-            tab.classList.add('border-indigo-600', 'text-indigo-600', 'dark:text-indigo-400');
+            tab.classList.add('border-orange-600', 'text-orange-600', 'dark:text-orange-400');
 
             contents.forEach(function (c) {
                 c.classList.add('hidden');

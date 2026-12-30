@@ -248,7 +248,7 @@ def ledger_customer_search(request):
             Q(customer_id__icontains=q) |
             Q(phone__icontains=q)
         )
-    qs = qs.order_by('name')[:20]
+    qs = qs.order_by('name')[:300]
 
     customers = []
     for c in qs:
